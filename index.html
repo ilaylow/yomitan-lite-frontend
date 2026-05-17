@@ -5,8 +5,32 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Yomitan-Lite</title>
         <link rel="stylesheet" href="styles.css" />
+        <!-- Google Identity Services -->
+        <script src="https://accounts.google.com/gsi/client" async></script>
     </head>
     <body>
+        <!-- Login Overlay (shown when not authenticated) -->
+        <div id="loginOverlay" class="login-overlay hidden">
+            <div class="login-card">
+                <h1>Yomitan-Lite</h1>
+                <p class="login-subtitle">Sign in to save words</p>
+                <div
+                    id="g_id_onload"
+                    data-client_id="571459247488-v8shkr9cerpljc8e9lipnvaunhqao93l.apps.googleusercontent.com"
+                    data-context="signin"
+                    data-callback="handleGoogleCredential"
+                ></div>
+                <div
+                    class="g_id_signin"
+                    data-type="standard"
+                    data-size="large"
+                    data-theme="outline"
+                    data-text="sign_in_with"
+                    data-shape="rectangular"
+                ></div>
+            </div>
+        </div>
+
         <!-- History Sidebar -->
         <div class="history-sidebar" id="historySidebar">
             <div class="history-trigger" id="historyTrigger">
@@ -20,33 +44,60 @@
             </div>
         </div>
 
+        <!-- Top-right auth bar -->
+        <div class="auth-bar" id="authBar">
+            <span class="auth-email" id="authEmail"></span>
+            <button class="auth-signout-btn" id="signOutBtn">Sign out</button>
+        </div>
+
         <div class="container">
             <h1>Yomitan-Lite</h1>
-            <div class="search-row">
-                <div class="search-container">
-                    <input
-                        type="text"
-                        class="search-input"
-                        placeholder="検索。。。"
-                        id="searchInput"
-                    />
-                    <button class="search-btn" id="searchBtn">
-                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path
-                                d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 0 0 1.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 0 0-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 0 0 5.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
-                            />
-                        </svg>
-                    </button>
-                </div>
-                <label class="clipboard-toggle" title="Auto-paste from clipboard">
-                    <input type="checkbox" id="clipboardToggle" />
-                    <span class="toggle-slider"></span>
-                    <svg class="clipboard-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/>
-                    </svg>
-                </label>
+
+            <!-- View tabs -->
+            <div class="view-tabs">
+                <button class="view-tab active" id="tabSearch" data-view="search">Search</button>
+                <button class="view-tab" id="tabDecks" data-view="decks">Decks</button>
+                <button class="view-tab" id="tabQuiz" data-view="quiz">Quiz</button>
             </div>
-            <div id="results" class="results"></div>
+
+            <!-- Search view -->
+            <div id="viewSearch">
+                <div class="search-row">
+                    <div class="search-container">
+                        <input
+                            type="text"
+                            class="search-input"
+                            placeholder="検索。。。"
+                            id="searchInput"
+                        />
+                        <button class="search-btn" id="searchBtn">
+                            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path
+                                    d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 0 0 1.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 0 0-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 0 0 5.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                    <label class="clipboard-toggle" title="Auto-paste from clipboard">
+                        <input type="checkbox" id="clipboardToggle" />
+                        <span class="toggle-slider"></span>
+                        <svg class="clipboard-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/>
+                        </svg>
+                    </label>
+                </div>
+                <div id="results" class="results"></div>
+            </div>
+
+            <!-- Decks view -->
+            <div id="viewDecks" class="hidden">
+                <div id="decksList" class="decks-list"></div>
+            </div>
+
+            <!-- Quiz view -->
+            <div id="viewQuiz" class="hidden">
+                <div id="quizContent" class="quiz-content"></div>
+            </div>
         </div>
 
         <script src="dist/bundle.js"></script>
