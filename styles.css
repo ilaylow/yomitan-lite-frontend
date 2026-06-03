@@ -1721,3 +1721,509 @@ h1 {
 .tag-picker-item:hover {
     background: color-mix(in srgb, var(--tag-color, #e94560) 25%, transparent);
 }
+
+/* ── Role picker (first-login overlay) ──────────────────────────────────── */
+.role-picker-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.role-picker-btn {
+    padding: 14px 20px;
+    font-size: 1rem;
+    font-weight: 500;
+    color: #fff;
+    background: #e94560;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.role-picker-btn:hover {
+    background: #d63852;
+}
+
+.role-picker-btn[data-role="teacher"] {
+    background: #3a86ff;
+}
+
+.role-picker-btn[data-role="teacher"]:hover {
+    background: #2f6fd9;
+}
+
+/* ── Teacher app (minimalist, Japanese) ─────────────────────────────────── */
+.teacher-app {
+    max-width: 760px;
+    margin: 56px auto;
+    padding: 0 24px 80px;
+    font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    color: #e8e8ea;
+    font-size: 1.05rem;
+}
+
+.teacher-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.teacher-back-btn {
+    padding: 8px 16px;
+    font-size: 0.95rem;
+    color: #b8b8c0;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-family: inherit;
+}
+
+.teacher-back-btn:hover {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.32);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.teacher-title {
+    font-size: 1.8rem;
+    font-weight: 600;
+    margin: 0;
+    color: #fff;
+    letter-spacing: 0.01em;
+}
+
+.teacher-subtitle {
+    font-size: 0.9rem;
+    color: #7a7a85;
+    margin-left: auto;
+    padding: 5px 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 4px;
+}
+
+.teacher-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.teacher-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 22px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.teacher-list-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.18);
+    transform: translateY(-1px);
+}
+
+.teacher-list-item-main {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: #fff;
+    line-height: 1.4;
+}
+
+.teacher-list-item-sub {
+    font-size: 0.9rem;
+    color: #7a7a85;
+    margin-top: 3px;
+}
+
+.teacher-empty {
+    padding: 56px 20px;
+    text-align: center;
+    color: #5a5a65;
+    font-size: 1.05rem;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px dashed rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+}
+
+.teacher-unenroll-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 1.15rem;
+    font-weight: 300;
+    line-height: 1;
+    color: #6a6a75;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+}
+
+.teacher-unenroll-btn:hover {
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.6);
+    background: rgba(248, 113, 113, 0.08);
+}
+
+.teacher-primary-btn {
+    padding: 13px 24px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #fff;
+    background: #3a86ff;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+    font-family: inherit;
+    letter-spacing: 0.02em;
+}
+
+.teacher-primary-btn:hover {
+    background: #2f6fd9;
+}
+
+.teacher-primary-btn:active {
+    transform: translateY(1px);
+}
+
+.teacher-primary-btn:disabled {
+    background: #3a3a44;
+    color: #888;
+    cursor: not-allowed;
+}
+
+.teacher-danger-btn {
+    padding: 13px 24px;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: #f87171;
+    background: transparent;
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+}
+
+.teacher-danger-btn:hover {
+    color: #fff;
+    background: #ef4444;
+    border-color: #ef4444;
+}
+
+.teacher-active-student {
+    margin-bottom: 14px;
+    padding: 10px 16px;
+    font-size: 0.85rem;
+    color: #b8b8c0;
+    background: rgba(58, 134, 255, 0.08);
+    border: 1px solid rgba(58, 134, 255, 0.25);
+    border-radius: 8px;
+}
+
+.teacher-active-student strong {
+    color: #fff;
+    font-weight: 600;
+    margin-left: 4px;
+}
+
+.teacher-score-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    margin-left: 4px;
+    font-size: 0.85rem;
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.08);
+    border: 1px solid rgba(74, 222, 128, 0.25);
+    border-radius: 8px;
+}
+
+.teacher-score-pill.teacher-score-none {
+    color: #6a6a75;
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.teacher-score-card {
+    margin-bottom: 20px;
+    padding: 14px 18px;
+    background: rgba(74, 222, 128, 0.06);
+    border: 1px solid rgba(74, 222, 128, 0.2);
+    border-radius: 10px;
+}
+
+.teacher-score-card-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #4ade80;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+}
+
+.teacher-score-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    font-size: 1rem;
+    color: #ccc;
+}
+
+.teacher-score-row strong {
+    color: #fff;
+    font-weight: 500;
+}
+
+.teacher-score-card.teacher-score-empty {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #7a7a85;
+    font-size: 0.95rem;
+}
+
+.teacher-list-item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.teacher-tag-pill {
+    display: inline-block;
+    padding: 3px 11px;
+    font-size: 0.85rem;
+    color: var(--tag-color, #e94560);
+    background: color-mix(in srgb, var(--tag-color, #e94560) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tag-color, #e94560) 35%, transparent);
+    border-radius: 10px;
+}
+
+.teacher-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.teacher-page-btn {
+    padding: 7px 16px;
+    font-size: 0.95rem;
+    color: #b8b8c0;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+}
+
+.teacher-page-btn:hover:not(:disabled) {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.32);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.teacher-page-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.teacher-page-info {
+    font-size: 0.95rem;
+    color: #7a7a85;
+    min-width: 50px;
+    text-align: center;
+}
+
+.teacher-filter-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.teacher-filter-label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #7a7a85;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+/* Student view: "assigned by" pill (replaces the inline owner badge next to deck name) */
+.deck-assigned-by-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 0.72rem;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-radius: 10px;
+}
+
+/* Synthetic "assigned by" filter chip — distinct from real tag chips */
+.tag-filter-btn.assigner-chip {
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.06);
+    border-color: rgba(251, 191, 36, 0.3);
+}
+
+.tag-filter-btn.assigner-chip:hover {
+    background: rgba(251, 191, 36, 0.15);
+    border-color: rgba(251, 191, 36, 0.5);
+}
+
+.tag-filter-btn.assigner-chip.active {
+    background: rgba(251, 191, 36, 0.25);
+    border-color: #fbbf24;
+    color: #fff;
+}
+
+.teacher-section {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.teacher-section-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #7a7a85;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.teacher-form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 18px;
+}
+
+.teacher-form-label {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: #9a9aa5;
+}
+
+.teacher-form-input,
+.teacher-form-textarea {
+    padding: 12px 15px;
+    font-size: 1.05rem;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
+    font-family: inherit;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.teacher-form-input:focus,
+.teacher-form-textarea:focus {
+    outline: none;
+    border-color: #3a86ff;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.teacher-form-input::placeholder,
+.teacher-form-textarea::placeholder {
+    color: #555560;
+}
+
+.teacher-form-textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+.teacher-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    font-size: 1rem;
+    color: #aaa;
+}
+
+.teacher-toggle-row input[type="checkbox"] {
+    accent-color: #3a86ff;
+}
+
+.teacher-status-found {
+    font-size: 0.95rem;
+    color: #4ade80;
+    margin-top: -8px;
+    margin-bottom: 8px;
+}
+
+.teacher-status-notfound {
+    font-size: 0.95rem;
+    color: #fbbf24;
+    margin-top: -8px;
+    margin-bottom: 8px;
+}
+
+.teacher-running-list {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.teacher-running-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 4px;
+    margin-bottom: 4px;
+    font-size: 1rem;
+    color: #ccc;
+}
+
+.teacher-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.teacher-error {
+    color: #f87171;
+    font-size: 0.85rem;
+    margin-top: 8px;
+}
+
+/* ── Assigned (non-owned) deck markers ──────────────────────────────────── */
+.deck-entry.deck-assigned .deck-name::before {
+    content: "🔒 ";
+    font-size: 0.85em;
+    opacity: 0.7;
+}
+
+.deck-owner-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    color: #888;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+}
