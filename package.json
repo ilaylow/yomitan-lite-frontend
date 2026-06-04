@@ -4,7 +4,7 @@
   "main": "app.js",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/app.js --bundle --outfile=dist/bundle.js && sudo cp index.html styles.css /var/www/yomitan/ && sudo cp -r dist /var/www/yomitan/",
+    "build": "esbuild src/app.js --bundle --outfile=dist/bundle.js && sed \"s|dist/bundle\\.js|dist/bundle.js?v=$(date +%s)|\" index.html | sudo tee /var/www/yomitan/index.html > /dev/null && sudo cp styles.css /var/www/yomitan/ && sudo cp -r dist /var/www/yomitan/",
     "watch": "esbuild src/app.js --bundle --outfile=dist/bundle.js --watch",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
