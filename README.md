@@ -1,0 +1,47 @@
+# yomitan-lite-frontend
+
+The web frontend for [yomitan-api](https://github.com/ilaylow/yomitan-api). Lives
+at [yomitan.app](https://yomitan.app/).
+
+A Japanese dictionary lookup, deck builder, and teacher / student companion. No
+build framework, just vanilla JS bundled with esbuild.
+
+## What it does
+
+- Look up Japanese words and sentences, with morpheme breakdown
+- Save words into decks, tag them, and quiz yourself on reading + meaning
+- Paste a screenshot from your clipboard and the OCR service reads it,
+  then the dictionary opens on the recognised text
+- Teachers can add students, assign decks, and see per-word quiz results
+
+Search and OCR work without sign-in. Saving, decks, quiz, and teacher
+features require Google sign-in.
+
+## Running it locally
+
+You need [yomitan-api](https://github.com/ilaylow/yomitan-api) running on port
+3000 and (optionally) [yomitan-ocr](https://github.com/ilaylow/yomitan-ocr) on
+port 8000.
+
+```bash
+npm install
+npm run watch
+```
+
+`npm run watch` boots esbuild in watch mode. Open `index.html` directly in a
+browser or serve it with anything that can serve static files.
+
+The default `npm run build` script also deploys to `/var/www/yomitan/` (the
+production setup on a Pi). If you're running locally, just use `watch` and
+ignore `build`.
+
+## Stack
+
+- Vanilla JS, ESM modules
+- esbuild for bundling
+- wanakana for romaji to kana
+- lodash for input escaping
+
+## License
+
+ISC
