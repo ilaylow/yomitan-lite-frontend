@@ -4,19 +4,31 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Yomitan-Lite</title>
+        <meta name="description" content="A personal Japanese vocabulary study tool, paired with your tutor. Look up words, build decks, quiz yourself, and let your teacher track your progress." />
+        <link rel="canonical" href="https://yomitan.app/yomitan/" />
+
+        <!-- Favicons (deployed from public/ at build time) -->
+        <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+        <link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png" />
+        <link rel="icon" type="image/x-icon" href="favicon.ico" />
+        <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+        <link rel="manifest" href="site.webmanifest" />
+        <meta name="theme-color" content="#0e0e10" />
+
         <link rel="stylesheet" href="styles.css" />
         <!-- Google Identity Services -->
         <script src="https://accounts.google.com/gsi/client" async></script>
     </head>
     <body>
-        <!-- Login Overlay (shown when not authenticated) -->
+        <!-- Login Overlay (shown on demand: when user clicks Log In, or on 401) -->
         <div id="loginOverlay" class="login-overlay hidden">
             <div class="login-card">
+                <button class="login-close-btn" id="loginCloseBtn" aria-label="閉じる">×</button>
                 <h1>Yomitan-Lite</h1>
-                <p class="login-subtitle">Sign in to save words</p>
+                <p class="login-subtitle" id="loginSubtitle">Sign in to save words, build decks, and quiz yourself.</p>
                 <div
                     id="g_id_onload"
-                    data-client_id="571459247488-v8shkr9cerpljc8e9lipnvaunhqao93l.apps.googleusercontent.com"
+                    data-client_id="481441960542-ur0ihmmgb4g7koq2u02vtki4lkqh8d6b.apps.googleusercontent.com"
                     data-context="signin"
                     data-callback="handleGoogleCredential"
                 ></div>
@@ -56,23 +68,41 @@
             </div>
         </div>
 
-        <!-- Top-right auth bar -->
+        <!-- Top-left home link -->
+        <a href="#/" class="home-link" id="homeLink">Yomitan-Lite</a>
+
+        <!-- Top-right auth bar. Two child groups; one shows based on auth state. -->
         <div class="auth-bar" id="authBar">
-            <span class="auth-email" id="authEmail"></span>
-            <button class="auth-signout-btn" id="signOutBtn">Sign out</button>
+            <div class="auth-bar-guest" id="authBarGuest">
+                <a href="#/intro" class="auth-howto-link" id="howtoLink">Guide</a>
+                <button class="auth-login-btn" id="loginBtn">Log In</button>
+            </div>
+            <div class="auth-bar-authed hidden" id="authBarAuthed">
+                <a href="#/intro" class="auth-howto-link">Guide</a>
+                <span class="auth-email" id="authEmail"></span>
+                <button class="auth-signout-btn" id="signOutBtn">Sign out</button>
+            </div>
         </div>
+
+        <!-- Floating toast for "Sign in to ..." prompts -->
+        <div id="loginToast" class="login-toast hidden"></div>
 
         <!-- Teacher app (rendered entirely by JS when role === 'teacher') -->
         <div id="teacherApp" class="teacher-app hidden"></div>
 
-        <div class="container hidden" id="studentApp">
+        <!-- Introduction / How-To page (hash route #/intro) -->
+        <div id="introPage" class="intro-page hidden"></div>
+
+        <div class="container" id="studentApp">
             <h1>Yomitan-Lite</h1>
+            <p class="app-subtitle">A personal Japanese vocabulary study tool, paired with your tutor.</p>
 
             <!-- View tabs -->
             <div class="view-tabs">
                 <button class="view-tab active" id="tabSearch" data-view="search">Search</button>
                 <button class="view-tab" id="tabDecks" data-view="decks">Decks</button>
                 <button class="view-tab" id="tabQuiz" data-view="quiz">Quiz</button>
+                <button class="view-tab" id="tabReview" data-view="review">Review</button>
             </div>
 
             <!-- Search view -->
@@ -93,14 +123,21 @@
                             </svg>
                         </button>
                     </div>
-                    <label class="clipboard-toggle" title="Auto-paste from clipboard">
+                    <label class="clipboard-toggle" title="Auto-lookup anything you copy — text or Japanese screenshots (image OCR runs locally on the server)">
                         <input type="checkbox" id="clipboardToggle" />
                         <span class="toggle-slider"></span>
                         <svg class="clipboard-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/>
                         </svg>
+                        <span class="clipboard-label">+ Image OCR</span>
                     </label>
                 </div>
+                <section id="segmentedPreviewSection" class="segmented-section hidden" aria-label="単語分解">
+                    <div class="segmented-section-header">
+                        <span class="segmented-section-hint">(Search by Highlight)</span>
+                    </div>
+                    <div id="segmentedPreview" class="segmented-preview"></div>
+                </section>
                 <div id="results" class="results"></div>
             </div>
 
@@ -109,11 +146,23 @@
                 <div id="decksList" class="decks-list"></div>
             </div>
 
-            <!-- Quiz view -->
+            <!-- Quiz / Review view — both share quizContent; the start screen differs by mode -->
             <div id="viewQuiz" class="hidden">
                 <div id="quizContent" class="quiz-content"></div>
             </div>
         </div>
+
+        <footer class="yomitan-footer">
+            <div class="yomitan-footer-links">
+                <a href="https://github.com/ilaylow" target="_blank" rel="noopener">GitHub</a>
+                <span class="yomitan-footer-sep">·</span>
+                <a href="https://ileylow.dev/" target="_blank" rel="noopener">ileylow.dev</a>
+            </div>
+            <p class="yomitan-footer-disclaimer">
+                Yomitan-Lite is not affiliated with the
+                <a href="https://github.com/yomidevs/yomitan" target="_blank" rel="noopener">Yomitan browser extension</a>.
+            </p>
+        </footer>
 
         <script src="dist/bundle.js"></script>
     </body>

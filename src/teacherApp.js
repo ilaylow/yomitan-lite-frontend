@@ -3,6 +3,10 @@
 
 import { authFetch, getStoredEmail } from "./auth.js";
 
+// Mirrors MAX_STUDENTS_PER_TEACHER in the backend. Kept in sync manually —
+// if the backend bumps this, bump it here too.
+const MAX_STUDENTS_PER_TEACHER = 15;
+
 //   students-list → student-detail (decks for student X) → deck-detail (words) → add-word
 
 const TEACHER_PAGE_SIZE = 10;
@@ -15,9 +19,11 @@ const teacherState = {
   addedThisSession: [],      // running list shown on add-word view
   studentsPage: 1,
   decksPage: 1,
-  studentTags: [],           // populated when entering student detail view
-  includeDeckTag: null,      // single-select: tag id to require
-  excludeDeckTags: new Set(),// multi-select: tag ids to hide
+  studentTags: [],           // student's own tags (only shown when showAllDecks)
+  teacherTags: [],           // teacher's own tags (always shown)
+  includeTag: null,          // single-select: tag id to require (any owner)
+  excludeTags: new Set(),    // multi-select: tag ids to hide (any owner)
+  deckSearchQuery: "",       // free-text name filter on deck list
   activeStudent: null,       // {email, name} — displayed as a banner on student/deck/addWord views
   studentScoresMap: null,    // Map<deckId, score> for the active student; loaded with the deck list
 };
@@ -52,6 +58,7 @@ export function enterTeacherMode() {
   document.getElementById("studentApp").classList.add("hidden");
   document.getElementById("authBar").classList.remove("hidden");
   document.getElementById("historySidebar")?.classList.add("hidden");
+  document.getElementById("homeLink")?.classList.remove("hidden");
   const root = document.getElementById("teacherApp");
   root.classList.remove("hidden");
   teacherState.studentsPage = 1;
@@ -96,7 +103,10 @@ async function renderTeacherStudents() {
       <div class="teacher-empty">読み込み中...</div>
     </div>
     <div class="teacher-section">
-      <div class="teacher-section-title">新しい生徒を追加</div>
+      <div class="teacher-section-title-row">
+        <span class="teacher-section-title">新しい生徒を追加</span>
+        <span id="teacherStudentCount" class="teacher-cap-counter"></span>
+      </div>
       <div class="teacher-form-row">
         <label class="teacher-form-label">名前</label>
         <input type="text" id="teacherAddStudentName" class="teacher-form-input" placeholder="生徒の名前" autocomplete="off" />
@@ -135,6 +145,8 @@ async function renderTeacherStudents() {
         "Student already has a teacher": "この生徒は既に他の先生に登録されています",
         "Cannot link self": "自分自身は登録できません",
         "student_email required": "メールアドレスが必要です",
+        [`Teacher cap of ${MAX_STUDENTS_PER_TEACHER} students reached`]:
+          `上限の${MAX_STUDENTS_PER_TEACHER}人に達しました`,
       };
       errEl.textContent = map[err.error] || err.error || "追加できませんでした";
       errEl.classList.remove("hidden");
@@ -144,6 +156,20 @@ async function renderTeacherStudents() {
     document.getElementById("teacherAddStudentName").value = "";
     await loadTeacherStudents();
   });
+}
+
+function updateStudentCountUI(count) {
+  const counterEl = document.getElementById("teacherStudentCount");
+  const addBtn = document.getElementById("teacherAddStudentBtn");
+  if (counterEl) {
+    counterEl.textContent = `${count} / ${MAX_STUDENTS_PER_TEACHER} 生徒`;
+    counterEl.classList.toggle("cap-reached", count >= MAX_STUDENTS_PER_TEACHER);
+  }
+  if (addBtn) {
+    const atCap = count >= MAX_STUDENTS_PER_TEACHER;
+    addBtn.disabled = atCap;
+    addBtn.title = atCap ? `上限の${MAX_STUDENTS_PER_TEACHER}人に達しました` : "";
+  }
 }
 
 async function loadTeacherStudents() {
@@ -156,23 +182,31 @@ async function loadTeacherStudents() {
     return;
   }
   const { students } = await res.json();
+  updateStudentCountUI(students.length);
   if (students.length === 0) {
     listEl.innerHTML = `<div class="teacher-empty">まだ生徒がいません</div>`;
     return;
   }
   const { items, page, totalPages } = paginate(students, teacherState.studentsPage);
   listEl.innerHTML = items.map((s) => `
-    <div class="teacher-list-item" data-email="${s.student_email}" data-name="${s.display_name || ""}">
+    <div class="teacher-list-item" data-email="${s.student_email}" data-name="${s.display_name || ""}" data-status="${s.status || "enrolled"}">
       <div>
         <div class="teacher-list-item-main">${s.display_name || s.student_email}</div>
         ${s.display_name ? `<div class="teacher-list-item-sub">${s.student_email}</div>` : ""}
       </div>
-      <button class="teacher-unenroll-btn" data-email="${s.student_email}" data-name="${s.display_name || s.student_email}" title="登録解除">×</button>
+      <div class="teacher-list-item-right">
+        <span class="student-status-pill student-status-${s.status || "enrolled"}">
+          ${s.status === "invited" ? "Invited" : "Enrolled"}
+        </span>
+        <button class="teacher-unenroll-btn" data-email="${s.student_email}" data-name="${s.display_name || s.student_email}" title="登録解除">×</button>
+      </div>
     </div>
   `).join("");
   listEl.querySelectorAll(".teacher-list-item").forEach((item) => {
     item.addEventListener("click", (e) => {
       if (e.target.closest(".teacher-unenroll-btn")) return;
+      // Invited students have no data yet — clicking is a no-op.
+      if (item.dataset.status === "invited") return;
       teacherState.view = "student";
       teacherState.studentEmail = item.dataset.email;
       teacherState.activeStudent = {
@@ -181,9 +215,10 @@ async function loadTeacherStudents() {
       };
       teacherState.showAllDecks = false;
       teacherState.decksPage = 1;
-      teacherState.includeDeckTag = null;
-      teacherState.excludeDeckTags = new Set();
+      teacherState.includeTag = null;
+      teacherState.excludeTags = new Set();
       teacherState.studentTags = [];
+      teacherState.deckSearchQuery = "";
       teacherState.studentScoresMap = null;
       renderTeacherView();
     });
@@ -228,12 +263,29 @@ async function renderTeacherStudentDetail() {
       teacherState.studentTags = tags || [];
     }
   }
+  // Fetch teacher's own tags (always re-fetch — they can be created from here).
+  {
+    const tagsRes = await authFetch("/yomitan/api/tags");
+    if (tagsRes.ok) {
+      const { tags } = await tagsRes.json();
+      teacherState.teacherTags = tags || [];
+    }
+  }
 
-  const tagButtons = (cls) => teacherState.studentTags.length
-    ? teacherState.studentTags.map((t) => `
+  // Show teacher tags always; mix in student tags only when student decks
+  // are also visible (otherwise filtering by student tags can't match anything).
+  const visibleTags = teacherState.showAllDecks
+    ? [...teacherState.teacherTags, ...teacherState.studentTags]
+    : teacherState.teacherTags;
+  // De-duplicate by id in case of overlap.
+  const seen = new Set();
+  const uniqueTags = visibleTags.filter((t) => (seen.has(t.id) ? false : seen.add(t.id)));
+
+  const tagButtons = (cls) => uniqueTags.length
+    ? uniqueTags.map((t) => `
         <button class="tag-filter-btn ${cls}" data-tag-id="${t.id}" style="--tag-color: ${t.color}">${t.name}</button>
       `).join("")
-    : `<span class="tag-filter-empty">生徒のタグはまだありません</span>`;
+    : `<span class="tag-filter-empty">タグがありません</span>`;
 
   const studentName = teacherState.activeStudent?.name || email;
   root.innerHTML = `
@@ -244,8 +296,15 @@ async function renderTeacherStudentDetail() {
         自分が割り当てたデッキのみ表示
       </label>
     </div>
+    <div class="teacher-search-row">
+      <input type="text" id="teacherDeckSearch" class="teacher-search-input"
+             placeholder="デッキ名で検索…" value="${teacherState.deckSearchQuery.replace(/"/g, "&quot;")}" />
+    </div>
     <div class="teacher-filter-row">
-      <div class="teacher-filter-label">タグで絞り込み（生徒のタグ）</div>
+      <div class="teacher-filter-label">
+        タグで絞り込み
+        <button class="teacher-inline-btn" id="teacherNewTagBtn" title="新しいタグを作成">+ 新しいタグ</button>
+      </div>
       <div class="tag-filter-bar" id="teacherIncludeTagBar">${tagButtons("")}</div>
     </div>
     <div class="teacher-filter-row">
@@ -260,16 +319,16 @@ async function renderTeacherStudentDetail() {
     </div>
   `;
 
-  // Mark currently-active filter buttons.
+  // Unified tag-filter wiring (include + exclude over the visibleTags set).
   document.querySelectorAll("#teacherIncludeTagBar .tag-filter-btn").forEach((b) => {
-    if (Number(b.dataset.tagId) === teacherState.includeDeckTag) b.classList.add("active");
+    if (Number(b.dataset.tagId) === teacherState.includeTag) b.classList.add("active");
     b.addEventListener("click", () => {
       const tagId = Number(b.dataset.tagId);
-      if (teacherState.includeDeckTag === tagId) {
-        teacherState.includeDeckTag = null;
+      if (teacherState.includeTag === tagId) {
+        teacherState.includeTag = null;
         b.classList.remove("active");
       } else {
-        teacherState.includeDeckTag = tagId;
+        teacherState.includeTag = tagId;
         document.querySelectorAll("#teacherIncludeTagBar .tag-filter-btn").forEach((x) => x.classList.remove("active"));
         b.classList.add("active");
       }
@@ -279,19 +338,47 @@ async function renderTeacherStudentDetail() {
   });
 
   document.querySelectorAll("#teacherExcludeTagBar .tag-exclude-btn").forEach((b) => {
-    if (teacherState.excludeDeckTags.has(Number(b.dataset.tagId))) b.classList.add("active");
+    if (teacherState.excludeTags.has(Number(b.dataset.tagId))) b.classList.add("active");
     b.addEventListener("click", () => {
       const tagId = Number(b.dataset.tagId);
-      if (teacherState.excludeDeckTags.has(tagId)) {
-        teacherState.excludeDeckTags.delete(tagId);
+      if (teacherState.excludeTags.has(tagId)) {
+        teacherState.excludeTags.delete(tagId);
         b.classList.remove("active");
       } else {
-        teacherState.excludeDeckTags.add(tagId);
+        teacherState.excludeTags.add(tagId);
         b.classList.add("active");
       }
       teacherState.decksPage = 1;
       loadTeacherStudentDecks();
     });
+  });
+
+  // Search input — debounce so we don't spam reloads on every keystroke.
+  const searchInput = document.getElementById("teacherDeckSearch");
+  let searchDebounce;
+  searchInput.addEventListener("input", (e) => {
+    teacherState.deckSearchQuery = e.target.value;
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+      teacherState.decksPage = 1;
+      loadTeacherStudentDecks();
+    }, 180);
+  });
+
+  // "+ New tag" button — minimal prompt for now.
+  document.getElementById("teacherNewTagBtn").addEventListener("click", async () => {
+    const name = prompt("タグ名を入力してください:");
+    if (!name || !name.trim()) return;
+    const res = await authFetch("/yomitan/api/tags", {
+      method: "POST",
+      body: JSON.stringify({ name: name.trim() }),
+    });
+    if (!res.ok) {
+      alert("タグの作成に失敗しました");
+      return;
+    }
+    teacherState.teacherTags = [];
+    renderTeacherStudentDetail();
   });
 
   wireBackButton(() => {
@@ -303,7 +390,21 @@ async function renderTeacherStudentDetail() {
   document.getElementById("teacherDecksToggle").addEventListener("change", (e) => {
     teacherState.showAllDecks = !e.target.checked;
     teacherState.decksPage = 1;
-    loadTeacherStudentDecks();
+    // Clear active filter if its tag is no longer in the visible set, to avoid
+    // a silent "no results" state when toggling off student decks.
+    const visibleIds = new Set(
+      (teacherState.showAllDecks
+        ? [...teacherState.teacherTags, ...teacherState.studentTags]
+        : teacherState.teacherTags
+      ).map((t) => t.id),
+    );
+    if (teacherState.includeTag != null && !visibleIds.has(teacherState.includeTag)) {
+      teacherState.includeTag = null;
+    }
+    for (const id of [...teacherState.excludeTags]) {
+      if (!visibleIds.has(id)) teacherState.excludeTags.delete(id);
+    }
+    renderTeacherStudentDetail();
   });
 
   document.getElementById("teacherNewDeckBtn").addEventListener("click", async () => {
@@ -371,15 +472,19 @@ async function loadTeacherStudentDecks() {
     return;
   }
   const myDecks = ((await myDecksRes.json()).decks || []).filter((d) => d.owned);
-  const assignedToStudent = [];
-  await Promise.all(myDecks.map(async (d) => {
-    const r = await authFetch(`/yomitan/api/decks/${d.id}/assignments`);
-    if (!r.ok) return;
-    const { assignments } = await r.json();
-    if (assignments.some((a) => a.user_email === email)) {
-      assignedToStudent.push({ ...d, source: "assigned" });
-    }
-  }));
+  // Preserve myDecks' created_at-desc order — return values from the map so
+  // Promise.all keeps positional order instead of accumulating via .push() in
+  // completion order (which produced an effectively random sort).
+  const assignedToStudent = (
+    await Promise.all(myDecks.map(async (d) => {
+      const r = await authFetch(`/yomitan/api/decks/${d.id}/assignments`);
+      if (!r.ok) return null;
+      const { assignments } = await r.json();
+      return assignments.some((a) => a.user_email === email)
+        ? { ...d, source: "owned" }
+        : null;
+    }))
+  ).filter(Boolean);
 
   // Clear any stale pagination from a previous render.
   listEl.nextElementSibling?.classList.contains("teacher-pagination") && listEl.nextElementSibling.remove();
@@ -388,30 +493,33 @@ async function loadTeacherStudentDecks() {
     ? [...assignedToStudent, ...studentDecks.map((d) => ({ ...d, source: "student" }))]
     : assignedToStudent;
 
-  const filterActive = teacherState.includeDeckTag != null || teacherState.excludeDeckTags.size > 0;
+  const tagFilterActive =
+    teacherState.includeTag != null || teacherState.excludeTags.size > 0;
+  const searchQuery = teacherState.deckSearchQuery.trim().toLowerCase();
 
-  // Tags fetch: when a filter is active, we need tags for ALL rows to filter accurately.
-  // Otherwise just the page we're about to show.
+  // Tags fetch: when a tag filter is active, we need tags for ALL rows to
+  // filter accurately. Otherwise just the page we're about to show.
   const deckTagsMap = new Map();
-  if (filterActive) {
+  if (tagFilterActive) {
     await Promise.all(allRows.map(async (d) => {
       const r = await authFetch(`/yomitan/api/decks/${d.id}/tags`);
       deckTagsMap.set(d.id, r.ok ? ((await r.json()).tags || []) : []);
     }));
   }
 
-  // Apply include/exclude filters.
+  // Apply name search + unified include/exclude tag filter.
   const rows = allRows.filter((d) => {
-    if (!filterActive) return true;
+    if (searchQuery && !d.name.toLowerCase().includes(searchQuery)) return false;
+    if (!tagFilterActive) return true;
     const tagIds = (deckTagsMap.get(d.id) || []).map((t) => t.id);
-    if (teacherState.includeDeckTag != null && !tagIds.includes(teacherState.includeDeckTag)) return false;
-    if ([...teacherState.excludeDeckTags].some((id) => tagIds.includes(id))) return false;
+    if (teacherState.includeTag != null && !tagIds.includes(teacherState.includeTag)) return false;
+    if ([...teacherState.excludeTags].some((id) => tagIds.includes(id))) return false;
     return true;
   });
 
   if (rows.length === 0) {
     listEl.innerHTML = `<div class="teacher-empty">${
-      filterActive
+      searchQuery || tagFilterActive
         ? "フィルターに一致するデッキがありません"
         : teacherState.showAllDecks ? "デッキがありません" : "割り当てたデッキがありません"
     }</div>`;
@@ -429,28 +537,90 @@ async function loadTeacherStudentDecks() {
 
   listEl.innerHTML = items.map((d) => {
     const tags = deckTagsMap.get(d.id) || [];
-    const tagsRow = tags.length
-      ? `<div class="teacher-list-item-tags">${tags.map((t) => `<span class="teacher-tag-pill" style="--tag-color: ${t.color}">${t.name}</span>`).join("")}</div>`
+    const isOwned = d.source === "owned";
+    // On teacher-owned decks, render an × on each pill to remove the tag,
+    // plus a "+ タグ" button at the end of the row to attach one.
+    const tagPills = tags.map((t) => {
+      const removeBtn = isOwned
+        ? `<button class="teacher-tag-remove" data-deck-id="${d.id}" data-tag-id="${t.id}" title="タグを削除">×</button>`
+        : "";
+      return `<span class="teacher-tag-pill" style="--tag-color: ${t.color}">${t.name}${removeBtn}</span>`;
+    }).join("");
+    const addTagBtn = isOwned
+      ? `<button class="teacher-add-tag-btn" data-deck-id="${d.id}">+ タグ</button>`
+      : "";
+    const tagsRow = (tags.length || isOwned)
+      ? `<div class="teacher-list-item-tags">${tagPills}${addTagBtn}</div>`
       : "";
     const score = teacherState.studentScoresMap?.get(d.id);
     const scorePill = score
       ? `<span class="teacher-score-pill" title="生徒の最新スコア">読み ${Math.round((score.reading_score / score.total) * 100)}% ・ 意味 ${Math.round((score.meaning_score / score.total) * 100)}%</span>`
       : `<span class="teacher-score-pill teacher-score-none">未受験</span>`;
-    // Only assigned (teacher-owned) decks can be deleted by the teacher.
-    const deleteBtn = d.source === "assigned"
+    const deleteBtn = isOwned
       ? `<button class="teacher-unenroll-btn teacher-delete-deck-btn" data-deck-id="${d.id}" data-name="${d.name}" title="デッキを削除">×</button>`
       : "";
     return `
     <div class="teacher-list-item" data-deck-id="${d.id}" data-owner="${d.owner_email}" data-name="${d.name}" data-source="${d.source}">
       <div>
         <div class="teacher-list-item-main">${d.name}</div>
-        <div class="teacher-list-item-sub">${d.word_count}語 ・ ${d.source === "assigned" ? "割り当て済み" : "生徒のデッキ"} ・ ${scorePill}</div>
+        <div class="teacher-list-item-sub">${d.word_count}語 ・ ${isOwned ? "割り当て済み" : "生徒のデッキ"} ・ ${scorePill}</div>
         ${tagsRow}
       </div>
       ${deleteBtn}
     </div>
   `;
   }).join("");
+
+  // Per-deck "+ タグ" picker — opens an inline list of teacher tags not yet attached.
+  listEl.querySelectorAll(".teacher-add-tag-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const deckId = Number(btn.dataset.deckId);
+      document.querySelectorAll(".teacher-tag-picker").forEach((p) => p.remove());
+      const attachedIds = new Set((deckTagsMap.get(deckId) || []).map((t) => t.id));
+      const available = teacherState.teacherTags.filter(
+        (t) => !attachedIds.has(t.id) && t.user_email === getStoredEmail(),
+      );
+      const picker = document.createElement("div");
+      picker.className = "teacher-tag-picker";
+      picker.innerHTML = available.length
+        ? available.map((t) => `<button class="teacher-tag-pick-btn" style="--tag-color: ${t.color}" data-tag-id="${t.id}">${t.name}</button>`).join("")
+        : `<span class="tag-filter-empty">追加できるタグがありません</span>`;
+      btn.parentElement.appendChild(picker);
+      picker.querySelectorAll(".teacher-tag-pick-btn").forEach((pickBtn) => {
+        pickBtn.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          const tagId = Number(pickBtn.dataset.tagId);
+          const res = await authFetch(`/yomitan/api/decks/${deckId}/tags`, {
+            method: "POST",
+            body: JSON.stringify({ tagId }),
+          });
+          if (res.ok) loadTeacherStudentDecks();
+        });
+      });
+
+      // Close on click outside the picker. setTimeout so the current click
+      // that opened it doesn't immediately trigger the close.
+      setTimeout(() => {
+        document.addEventListener("click", function closer(e) {
+          if (!picker.contains(e.target) && e.target !== btn) {
+            picker.remove();
+            document.removeEventListener("click", closer);
+          }
+        });
+      }, 0);
+    });
+  });
+
+  // Per-pill remove (×) — teacher removes their tag from a deck they own.
+  listEl.querySelectorAll(".teacher-tag-remove").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const { deckId, tagId } = btn.dataset;
+      const res = await authFetch(`/yomitan/api/decks/${deckId}/tags/${tagId}`, { method: "DELETE" });
+      if (res.ok) loadTeacherStudentDecks();
+    });
+  });
 
   listEl.querySelectorAll(".teacher-list-item").forEach((item) => {
     item.addEventListener("click", (e) => {
@@ -496,7 +666,7 @@ async function loadTeacherStudentDecks() {
 async function renderTeacherDeckDetail() {
   const root = document.getElementById("teacherApp");
   const { id, name, source } = teacherState.deck;
-  const isOwned = source === "assigned";
+  const isOwned = source === "owned";
 
   // Fetch tags + the student's latest score for this deck in parallel.
   const [tagsRes, scoreRes] = await Promise.all([
