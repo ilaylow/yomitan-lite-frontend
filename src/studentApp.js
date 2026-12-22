@@ -173,7 +173,7 @@ function assignerChipsHTML(decks, { exclude = false } = {}) {
     return assigners
         .map(
             (email) => `
-    <button class="tag-filter-btn assigner-chip${exclude ? " tag-exclude-btn" : ""}" data-assigner="${email}" title="Assigned by ${email}">
+    <button class="tag-filter-btn assigner-chip${exclude ? " tag-exclude-btn" : ""}" data-assigner="${escapeHtml(email)}" title="Assigned by ${escapeHtml(email)}">
       Assigned
     </button>
   `,
@@ -295,81 +295,97 @@ async function renderDecksView() {
         allDecks = decks;
         selectedTagFilter = null;
         excludedTagFilters.clear();
+        selectedAssignerFilter = null;
+        excludedAssignerFilters.clear();
         renderDecksUI();
     } catch {
         container.innerHTML = '<div class="error">Failed to load decks</div>';
     }
 }
 
+// Both student lists use the same search and optional filters.
+function deckFiltersHTML(prefix, decks) {
+    const tags = allTags.slice(0, 10);
+    const tagRow = (exclude) => {
+        const assigners = assignerChipsHTML(decks, { exclude });
+        const buttons = tags.map((t) => `
+          <button class="tag-filter-btn${exclude ? " tag-exclude-btn" : ""}"
+            data-tag-id="${t.id}" style="--tag-color: ${t.color}">${tagLabel(t)}</button>`).join("");
+        return `
+          <div class="quiz-filter-row">
+            <span class="quiz-filter-label">${exclude ? "Exclude" : "Include"}</span>
+            <div class="tag-filter-bar" id="${prefix}${exclude ? "ExcludeTagBar" : "TagFilterBar"}">
+              ${buttons}${assigners}
+            </div>
+          </div>`;
+    };
+    return `
+      <div class="deck-toolbar">
+        <input type="search" id="${prefix}NameSearch" class="quiz-word-input"
+          aria-label="Find a deck by name" placeholder="Find a deck…" autocomplete="off" />
+        <button class="deck-filter-toggle" aria-expanded="false" aria-controls="${prefix}Filters">Filters</button>
+      </div>
+      <div class="quiz-filters hidden" id="${prefix}Filters">
+        ${tagRow(false)}
+        ${tagRow(true)}
+        <div class="quiz-filter-row">
+          <label class="quiz-filter-label" for="${prefix}WordSearch">Word</label>
+          <div class="quiz-word-search-row">
+            <input type="text" id="${prefix}WordSearch" class="quiz-word-input" placeholder="漢字、ひらがな…" autocomplete="off" />
+            <button class="quiz-word-search-btn" id="${prefix}WordSearchBtn">Search</button>
+          </div>
+        </div>
+        <div class="quiz-filter-row">
+          <span class="quiz-filter-label">Dates</span>
+          <div class="quiz-date-inputs">
+            <input type="date" id="${prefix}DateFrom" aria-label="From date" class="quiz-date-input" />
+            <span class="quiz-date-separator">to</span>
+            <input type="date" id="${prefix}DateTo" aria-label="To date" class="quiz-date-input" />
+          </div>
+        </div>
+        ${prefix === "quiz" ? `
+        <div class="quiz-filter-row">
+          <label class="quiz-filter-label" for="quizMaxScore">Reading</label>
+          <div class="quiz-score-filters">
+            <input type="number" id="quizMaxScore" class="quiz-score-input" min="0" max="100"
+              aria-label="Maximum reading score in percent" placeholder="Max %" />
+            <select id="quizAttempts" aria-label="Quiz attempts">
+              <option value="">All decks</option>
+              <option value="new">Unattempted only</option>
+              <option value="done">Attempted only</option>
+            </select>
+          </div>
+        </div>` : ""}
+        <button class="quiz-clear-filters-btn" id="${prefix}ClearFilters">Clear filters</button>
+      </div>`;
+}
+
+function bindDeckFilters(container) {
+    const toggle = container.querySelector(".deck-filter-toggle");
+    const panel = container.querySelector(".quiz-filters");
+    function updateCount() {
+        const fields = [...panel.querySelectorAll("input, select")];
+        const count = fields.filter((field) => field.value.trim()).length
+            + panel.querySelectorAll(".tag-filter-btn.active").length;
+        toggle.textContent = count ? `Filters (${count})` : "Filters";
+    }
+    toggle.addEventListener("click", () => {
+        const closed = panel.classList.toggle("hidden");
+        toggle.setAttribute("aria-expanded", String(!closed));
+    });
+    panel.addEventListener("input", updateCount);
+    panel.addEventListener("change", updateCount);
+    panel.addEventListener("click", updateCount);
+}
+
 function renderDecksUI() {
     const container = document.getElementById("decksList");
-
-    const recentTags = allTags.slice(0, 10);
-
     container.innerHTML = `
-    <div class="quiz-filters">
-      <div class="quiz-filter-row">
-        <label class="quiz-filter-label">Filter by tag</label>
-        <div class="tag-filter-bar" id="decksTagFilterBar">
-          ${
-              recentTags.length > 0
-                  ? recentTags
-                        .map(
-                            (t) => `
-              <button class="tag-filter-btn" data-tag-id="${t.id}" style="--tag-color: ${t.color}">
-                ${tagLabel(t)}
-              </button>`,
-                        )
-                        .join("")
-                  : ""
-          }
-          ${assignerChipsHTML(allDecks)}
-          ${recentTags.length === 0 && !allDecks.some((d) => !d.owned) ? '<span class="tag-filter-empty">No tags yet</span>' : ""}
-        </div>
-      </div>
-      <div class="quiz-filter-row">
-        <label class="quiz-filter-label">Exclude by tag</label>
-        <div class="tag-filter-bar" id="decksExcludeTagBar">
-          ${
-              recentTags.length > 0
-                  ? recentTags
-                        .map(
-                            (t) => `
-              <button class="tag-filter-btn tag-exclude-btn" data-tag-id="${t.id}" style="--tag-color: ${t.color}">
-                ${tagLabel(t)}
-              </button>`,
-                        )
-                        .join("")
-                  : ""
-          }
-          ${assignerChipsHTML(allDecks, { exclude: true })}
-          ${recentTags.length === 0 && !allDecks.some((d) => !d.owned) ? '<span class="tag-filter-empty">No tags yet</span>' : ""}
-        </div>
-      </div>
-      <div class="quiz-filter-row">
-        <label class="quiz-filter-label">Search by deck name</label>
-        <input type="text" id="decksNameSearch" class="quiz-word-input" placeholder="デッキの名前" autocomplete="off" />
-      </div>
-      <div class="quiz-filter-row">
-        <label class="quiz-filter-label">Date range</label>
-        <div class="quiz-date-inputs">
-          <input type="date" id="decksDateFrom" class="quiz-date-input" />
-          <span class="quiz-date-separator">to</span>
-          <input type="date" id="decksDateTo" class="quiz-date-input" />
-        </div>
-      </div>
-      <div class="quiz-filter-row">
-        <label class="quiz-filter-label">Search by word</label>
-        <div class="quiz-word-search-row">
-          <input type="text" id="decksWordSearch" class="quiz-word-input" placeholder="漢字、ひらがな..." autocomplete="off" />
-          <button class="quiz-word-search-btn" id="decksWordSearchBtn">Search</button>
-        </div>
-      </div>
-      <button class="quiz-clear-filters-btn" id="decksClearFilters">Clear filters</button>
-    </div>
+    ${deckFiltersHTML("decks", allDecks)}
     <div id="decksFilteredList"></div>
     <div class="deck-pagination" id="decksPagination"></div>
   `;
+    bindDeckFilters(container);
 
     // Tag filter listeners (include — single-select across both real tags and assigner chips)
     container
@@ -466,9 +482,9 @@ function renderDecksUI() {
 
     document
         .getElementById("decksWordSearchBtn")
-        .addEventListener("click", applyDecksWordFilter);
+        .addEventListener("click", applyAllDecksFilters);
     wordInput.addEventListener("keypress", (e) => {
-        if (e.key === "Enter") applyDecksWordFilter();
+        if (e.key === "Enter") applyAllDecksFilters();
     });
 
     document
@@ -496,6 +512,7 @@ function renderDecksUI() {
 }
 
 async function applyAllDecksFilters() {
+    const term = document.getElementById("decksWordSearch").value.trim();
     const from = document.getElementById("decksDateFrom").value;
     const to = document.getElementById("decksDateTo").value;
     const nameQuery = (document.getElementById("decksNameSearch")?.value || "")
@@ -520,6 +537,15 @@ async function applyAllDecksFilters() {
         }
 
         let filtered = baseDeckList;
+        if (term) {
+            const res = await authFetch(
+                `/yomitan/api/words/${encodeURIComponent(term)}/decks`,
+            );
+            if (!res.ok) return renderFilteredDeckEntries([]);
+            const { decks } = await res.json();
+            const matches = new Set(decks.map((d) => d.id));
+            filtered = filtered.filter((d) => matches.has(d.id));
+        }
         if (nameQuery)
             filtered = filtered.filter((d) =>
                 d.name.toLowerCase().includes(nameQuery),
@@ -548,94 +574,6 @@ async function applyAllDecksFilters() {
                     );
                     if (res.ok) {
                         const { decks } = await res.json();
-                        return new Set(decks.map((d) => d.id));
-                    }
-                    return new Set();
-                }),
-            );
-            const allExcludedIds = new Set(excludeSets.flatMap((s) => [...s]));
-            filtered = filtered.filter((d) => !allExcludedIds.has(d.id));
-        }
-
-        renderFilteredDeckEntries(filtered);
-    } catch {
-        renderFilteredDeckEntries([]);
-    }
-}
-
-async function applyDecksWordFilter() {
-    const term = document.getElementById("decksWordSearch").value.trim();
-    if (!term) {
-        applyAllDecksFilters();
-        return;
-    }
-
-    const listContainer = document.getElementById("decksFilteredList");
-    listContainer.innerHTML =
-        '<div class="loading"><div class="spinner"></div></div>';
-
-    try {
-        const res = await authFetch(
-            `/yomitan/api/words/${encodeURIComponent(term)}/decks`,
-        );
-        if (!res.ok) {
-            renderFilteredDeckEntries([]);
-            return;
-        }
-        const { decks: matchingDecks } = await res.json();
-        const matchingIds = new Set(matchingDecks.map((d) => d.id));
-
-        const from = document.getElementById("decksDateFrom").value;
-        const to = document.getElementById("decksDateTo").value;
-        const nameQuery = (
-            document.getElementById("decksNameSearch")?.value || ""
-        )
-            .trim()
-            .toLowerCase();
-        let filtered = allDecks.filter((d) => matchingIds.has(d.id));
-        if (nameQuery)
-            filtered = filtered.filter((d) =>
-                d.name.toLowerCase().includes(nameQuery),
-            );
-        if (from) filtered = filtered.filter((d) => d.name >= from);
-        if (to) filtered = filtered.filter((d) => d.name <= to);
-
-        if (selectedTagFilter) {
-            try {
-                const tagRes = await authFetch(
-                    `/yomitan/api/decks?tag=${selectedTagFilter}`,
-                );
-                if (tagRes.ok) {
-                    const { decks: tagDecks } = await tagRes.json();
-                    const tagDeckIds = new Set(tagDecks.map((d) => d.id));
-                    filtered = filtered.filter((d) => tagDeckIds.has(d.id));
-                }
-            } catch {
-                /* ignore */
-            }
-        }
-
-        // Assigner filters (synthetic)
-        if (selectedAssignerFilter) {
-            filtered = filtered.filter(
-                (d) => !d.owned && d.owner_email === selectedAssignerFilter,
-            );
-        }
-        if (excludedAssignerFilters.size > 0) {
-            filtered = filtered.filter(
-                (d) => d.owned || !excludedAssignerFilters.has(d.owner_email),
-            );
-        }
-
-        // Exclude by tags
-        if (excludedTagFilters.size > 0) {
-            const excludeSets = await Promise.all(
-                [...excludedTagFilters].map(async (tagId) => {
-                    const res2 = await authFetch(
-                        `/yomitan/api/decks?tag=${tagId}`,
-                    );
-                    if (res2.ok) {
-                        const { decks } = await res2.json();
                         return new Set(decks.map((d) => d.id));
                     }
                     return new Set();
@@ -714,8 +652,12 @@ async function renderFilteredDeckEntries(decks, resetPage = true) {
             // SQLite returns 0/1 for the CTE's `owned` column; treat undefined as owned for back-compat.
             const owned = d.owned === undefined ? true : !!d.owned;
             const ownerOnlyButtons = owned
-                ? `<button class="deck-merge-btn" data-deck-id="${d.id}" data-deck-name="${d.name}" title="Merge into another deck">⤵</button>
-             <button class="deck-delete-btn" data-deck-id="${d.id}" title="Delete deck">🗑</button>`
+                ? `<button class="deck-merge-btn" data-deck-id="${d.id}" data-deck-name="${escapeHtml(d.name)}" title="Merge into another deck" aria-label="Merge ${escapeHtml(d.name)} into another deck">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21v-3c0-6 6-4 6-10V3m6 18v-3c0-6-6-4-6-10M7 8l5-5 5 5"/></svg>
+              </button>
+             <button class="deck-delete-btn" data-deck-id="${d.id}" title="Delete deck" aria-label="Delete ${escapeHtml(d.name)}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+              </button>`
                 : "";
             // Tags owned by someone else (teacher) get a (先生) suffix and no
             // remove × (only the owner can remove their own tag).
@@ -733,20 +675,21 @@ async function renderFilteredDeckEntries(decks, resetPage = true) {
                 ? `<button class="deck-add-tag-btn" data-deck-id="${d.id}" title="Add tag">+ tag</button>`
                 : "";
             const assignedByPill = !owned
-                ? `<span class="deck-assigned-by-pill" title="Assigned by ${d.owner_email}">Assigned</span>`
+                ? `<span class="deck-assigned-by-pill" title="Assigned by ${escapeHtml(d.owner_email)}">Assigned</span>`
                 : "";
             return `
       <div class="deck-entry${owned ? "" : " deck-assigned"}" data-deck-id="${d.id}" data-owned="${owned ? 1 : 0}">
         <div class="deck-header">
-          <span class="deck-name">${d.name}</span>
+          <button class="deck-toggle-btn" data-deck-id="${d.id}" aria-expanded="false"
+            aria-controls="deckWords-${d.id}" aria-label="Show words in ${escapeHtml(d.name)}">▸</button>
+          <span class="deck-name">${escapeHtml(d.name)}</span>
+          <div class="deck-tags-row" data-deck-id="${d.id}">
+            ${assignedByPill}
+            ${tags.map(tagPill).join("")}
+            ${addTagBtn}
+          </div>
           <span class="deck-count">${d.word_count} word${d.word_count !== 1 ? "s" : ""}</span>
-          ${ownerOnlyButtons}
-          <button class="deck-toggle-btn" data-deck-id="${d.id}" title="Expand">▸</button>
-        </div>
-        <div class="deck-tags-row" data-deck-id="${d.id}">
-          ${assignedByPill}
-          ${tags.map(tagPill).join("")}
-          ${addTagBtn}
+          <div class="deck-actions">${ownerOnlyButtons}</div>
         </div>
         <div class="deck-words" id="deckWords-${d.id}"></div>
       </div>
@@ -772,12 +715,7 @@ async function renderFilteredDeckEntries(decks, resetPage = true) {
     });
     listContainer.querySelectorAll(".deck-header").forEach((header) => {
         header.addEventListener("click", (e) => {
-            if (
-                e.target.closest(".deck-toggle-btn") ||
-                e.target.closest(".deck-delete-btn") ||
-                e.target.closest(".deck-merge-btn")
-            )
-                return;
+            if (e.target.closest("button, .deck-tags-row, .merge-picker-dropdown")) return;
             toggleDeck(header.querySelector(".deck-toggle-btn"));
         });
     });
@@ -819,14 +757,14 @@ function showMergePicker(anchorBtn, sourceId, sourceName) {
     const dropdown = document.createElement("div");
     dropdown.className = "merge-picker-dropdown";
     dropdown.innerHTML = `
-    <div class="merge-picker-header">Merge "${sourceName}" into:</div>
+    <div class="merge-picker-header">Merge "${escapeHtml(sourceName)}" into:</div>
     <input type="text" class="merge-picker-search" placeholder="Search decks..." autocomplete="off" />
     <div class="merge-picker-list">
       ${otherDecks
           .map(
               (d) => `
-        <button class="merge-picker-item" data-dest-id="${d.id}" data-dest-name="${d.name}">
-          ${d.name} <span class="merge-picker-count">${d.word_count} words</span>
+        <button class="merge-picker-item" data-dest-id="${d.id}" data-dest-name="${escapeHtml(d.name)}">
+          ${escapeHtml(d.name)} <span class="merge-picker-count">${d.word_count} words</span>
         </button>
       `,
           )
@@ -940,7 +878,7 @@ function showTagPicker(anchorBtn, deckId) {
     }
   `;
 
-    anchorBtn.parentElement.appendChild(dropdown);
+    anchorBtn.closest(".deck-header").after(dropdown);
 
     let selectedColor = nextTagColor();
     const swatches = dropdown.querySelectorAll(".tag-color-swatch");
@@ -1107,6 +1045,7 @@ async function toggleDeck(btn) {
     const wordsContainer = document.getElementById(`deckWords-${deckId}`);
     const isOpen = wordsContainer.classList.contains("open");
 
+    btn.setAttribute("aria-expanded", String(!isOpen));
     if (isOpen) {
         wordsContainer.classList.remove("open");
         wordsContainer.innerHTML = "";
@@ -1268,92 +1207,14 @@ async function renderQuizDeckPicker() {
 
 function renderQuizPickerUI() {
     const container = document.getElementById("quizContent");
-
-    const recentTags = allTags.slice(0, 10);
-
     container.innerHTML = `
     <div class="quiz-deck-picker">
-      <h2 class="quiz-title">Choose a deck to quiz</h2>
-      <div class="quiz-filters">
-        <div class="quiz-filter-row">
-          <label class="quiz-filter-label">Filter by tag</label>
-          <div class="tag-filter-bar" id="quizTagFilterBar">
-            ${
-                recentTags.length > 0
-                    ? recentTags
-                          .map(
-                              (t) => `
-                <button class="tag-filter-btn" data-tag-id="${t.id}" style="--tag-color: ${t.color}">
-                  ${tagLabel(t)}
-                </button>`,
-                          )
-                          .join("")
-                    : ""
-            }
-            ${assignerChipsHTML(allQuizDecks)}
-            ${recentTags.length === 0 && !allQuizDecks.some((d) => !d.owned) ? '<span class="tag-filter-empty">No tags yet</span>' : ""}
-          </div>
-        </div>
-        <div class="quiz-filter-row">
-          <label class="quiz-filter-label">Exclude by tag</label>
-          <div class="tag-filter-bar" id="quizExcludeTagBar">
-            ${
-                recentTags.length > 0
-                    ? recentTags
-                          .map(
-                              (t) => `
-                <button class="tag-filter-btn tag-exclude-btn" data-tag-id="${t.id}" style="--tag-color: ${t.color}">
-                  ${tagLabel(t)}
-                </button>`,
-                          )
-                          .join("")
-                    : ""
-            }
-            ${assignerChipsHTML(allQuizDecks, { exclude: true })}
-            ${recentTags.length === 0 && !allQuizDecks.some((d) => !d.owned) ? '<span class="tag-filter-empty">No tags yet</span>' : ""}
-          </div>
-        </div>
-        <div class="quiz-filter-row">
-          <label class="quiz-filter-label">Search by deck name</label>
-          <input type="text" id="quizNameSearch" class="quiz-word-input" placeholder="デッキの名前" autocomplete="off" />
-        </div>
-        <div class="quiz-filter-row">
-          <label class="quiz-filter-label">Date range</label>
-          <div class="quiz-date-inputs">
-            <input type="date" id="quizDateFrom" class="quiz-date-input" />
-            <span class="quiz-date-separator">to</span>
-            <input type="date" id="quizDateTo" class="quiz-date-input" />
-          </div>
-        </div>
-        <div class="quiz-filter-row">
-          <label class="quiz-filter-label">Search by word</label>
-          <div class="quiz-word-search-row">
-            <input type="text" id="quizWordSearch" class="quiz-word-input" placeholder="漢字、ひらがな..." autocomplete="off" />
-            <button class="quiz-word-search-btn" id="quizWordSearchBtn">Search</button>
-          </div>
-        </div>
-        <div class="quiz-filter-row">
-          <label class="quiz-filter-label">Below score %</label>
-          <input type="number" id="quizMaxScore" class="quiz-score-input" min="0" max="100" placeholder="e.g. 80" autocomplete="off" />
-        </div>
-        <div class="quiz-filter-row">
-          <label class="quiz-toggle-label">
-            <input type="checkbox" id="quizUnattemptedToggle" />
-            <span class="quiz-toggle-text">Show unattempted only</span>
-          </label>
-        </div>
-        <div class="quiz-filter-row">
-          <label class="quiz-toggle-label">
-            <input type="checkbox" id="quizHideUnattempted" />
-            <span class="quiz-toggle-text">Hide unattempted</span>
-          </label>
-        </div>
-        <button class="quiz-clear-filters-btn" id="quizClearFilters">Clear filters</button>
-      </div>
+      ${deckFiltersHTML("quiz", allQuizDecks)}
       <div class="quiz-deck-list" id="quizDeckList"></div>
       <div class="deck-pagination" id="quizPagination"></div>
     </div>
   `;
+    bindDeckFilters(container);
 
     // Tag filter listeners (include — single-select across real tags + assigner chips)
     container
@@ -1446,13 +1307,7 @@ function renderQuizPickerUI() {
         .getElementById("quizMaxScore")
         .addEventListener("input", applyQuizAllFilters);
 
-    // Unattempted toggles
-    document
-        .getElementById("quizUnattemptedToggle")
-        .addEventListener("change", applyQuizAllFilters);
-    document
-        .getElementById("quizHideUnattempted")
-        .addEventListener("change", applyQuizAllFilters);
+    document.getElementById("quizAttempts").addEventListener("change", applyQuizAllFilters);
 
     // Render initial list
     renderFilteredDecks(allQuizDecks);
@@ -1495,8 +1350,7 @@ function renderQuizPickerUI() {
                 .querySelectorAll("#quizExcludeTagBar .tag-exclude-btn")
                 .forEach((b) => b.classList.remove("active"));
             document.getElementById("quizMaxScore").value = "";
-            document.getElementById("quizUnattemptedToggle").checked = false;
-            document.getElementById("quizHideUnattempted").checked = false;
+            document.getElementById("quizAttempts").value = "";
             renderFilteredDecks(allQuizDecks);
         });
 }
@@ -1511,10 +1365,7 @@ async function applyQuizAllFilters() {
     const maxScoreRaw = document.getElementById("quizMaxScore")?.value;
     const maxScore =
         maxScoreRaw !== "" && maxScoreRaw != null ? Number(maxScoreRaw) : null;
-    const unattemptedOnly =
-        document.getElementById("quizUnattemptedToggle")?.checked || false;
-    const hideUnattempted =
-        document.getElementById("quizHideUnattempted")?.checked || false;
+    const attempts = document.getElementById("quizAttempts").value;
     const listContainer = document.getElementById("quizDeckList");
     listContainer.innerHTML =
         '<div class="loading"><div class="spinner"></div></div>';
@@ -1573,10 +1424,10 @@ async function applyQuizAllFilters() {
         if (to) filtered = filtered.filter((d) => d.name <= to);
 
         // Unattempted filters
-        if (unattemptedOnly) {
+        if (attempts === "new") {
             filtered = filtered.filter((d) => !quizDeckScores.has(d.id));
         }
-        if (hideUnattempted) {
+        if (attempts === "done") {
             filtered = filtered.filter((d) => quizDeckScores.has(d.id));
         }
 
@@ -1671,7 +1522,10 @@ async function renderFilteredDecks(decks, resetPage = true) {
         }),
     );
 
-    listContainer.innerHTML = pageDecks
+    listContainer.innerHTML = `
+      <div class="quiz-deck-columns">
+        <span>Choose a deck</span><span>Reading</span><span>Meaning</span>
+      </div>` + pageDecks
         .map((d) => {
             const score = quizDeckScores.get(d.id);
             const readingPct = score
@@ -1681,23 +1535,13 @@ async function renderFilteredDecks(decks, resetPage = true) {
                 ? Math.round((score.meaning_score / score.total) * 100)
                 : 0;
             const scoreHtml = score
-                ? `<div class="quiz-deck-score">
-          <div class="quiz-deck-score-row">
-            <span class="quiz-deck-score-label">Reading</span>
-            <div class="quiz-deck-score-bar"><div class="quiz-deck-score-fill" style="width: ${readingPct}%"></div></div>
-            <span class="quiz-deck-score-pct">${readingPct}%</span>
-          </div>
-          <div class="quiz-deck-score-row">
-            <span class="quiz-deck-score-label">Meaning</span>
-            <div class="quiz-deck-score-bar"><div class="quiz-deck-score-fill" style="width: ${meaningPct}%"></div></div>
-            <span class="quiz-deck-score-pct">${meaningPct}%</span>
-          </div>
-        </div>`
-                : `<div class="quiz-deck-score quiz-deck-no-score">No attempts yet</div>`;
+                ? `<span aria-label="Reading ${readingPct}%">${readingPct}%</span>
+                   <span aria-label="Meaning ${meaningPct}%">${meaningPct}%</span>`
+                : '<span class="quiz-deck-no-score">Unattempted</span>';
             const tags = deckTagsMap.get(d.id) || [];
             const owned = d.owned === undefined ? true : !!d.owned;
             const assignedByPill = !owned
-                ? `<span class="deck-assigned-by-pill" title="Assigned by ${d.owner_email}">Assigned</span>`
+                ? `<span class="deck-assigned-by-pill" title="Assigned by ${escapeHtml(d.owner_email)}">Assigned</span>`
                 : "";
             const tagsHtml =
                 tags.length > 0 || !owned
@@ -1705,9 +1549,11 @@ async function renderFilteredDecks(decks, resetPage = true) {
                     : "";
             return `
       <button class="quiz-deck-btn" data-deck-id="${d.id}">
-        <span class="quiz-deck-name">${d.name}</span>
-        <span class="quiz-deck-count">${d.word_count} words</span>
-        ${tagsHtml}
+        <span class="quiz-deck-info">
+          <span class="quiz-deck-name">${escapeHtml(d.name)}</span>
+          <span class="quiz-deck-count">${d.word_count} words</span>
+          ${tagsHtml}
+        </span>
         ${scoreHtml}
       </button>
     `;
@@ -1771,10 +1617,10 @@ function renderQuizQuestion() {
       </div>
       <span class="quiz-progress-text">${quizIndex + 1} / ${quizWords.length}</span>
     </div>
-    <div class="quiz-card">
+    <div class="quiz-card${quizMode === "deck" ? " quiz-card-compact" : ""}">
       <div class="quiz-term">${word.term}</div>
       <div class="quiz-step quiz-step-reading">
-        <label class="quiz-label">Type the reading</label>
+        <label class="quiz-label" for="quizReadingInput">Type the reading</label>
         <div class="quiz-input-row">
           <input type="text" class="quiz-reading-input" id="quizReadingInput" placeholder="ひらがなで..." autocomplete="off" />
           <button class="quiz-submit-btn" id="quizReadingSubmit">Check</button>
