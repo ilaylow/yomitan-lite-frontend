@@ -116,6 +116,10 @@ async function saveWord(term, reading, dictionary, glossary) {
 }
 
 async function unsaveWord(term) {
+    if (!confirm(`Remove “${term}” from your saved words and all decks? This also deletes its review progress.`)) {
+        return false;
+    }
+
     // Find the id from the server list
     const res = await authFetch("/yomitan/api/words");
     if (!res.ok) return false;
@@ -1086,15 +1090,15 @@ async function toggleDeck(btn) {
         wordsContainer.innerHTML = words
             .map(
                 (w) => `
-        <div class="saved-word-entry" data-term="${w.term}" data-id="${w.id}">
+        <div class="saved-word-entry" data-id="${w.id}">
           <div class="saved-word-header">
-            <span class="term">${w.term}</span>
-            <span class="reading">${w.reading}</span>
-            ${owned ? `<button class="deck-remove-btn" data-deck-id="${deckId}" data-word-id="${w.id}" data-term="${w.term}" title="Remove from deck">✕</button>` : ""}
+            <span class="term">${escapeHtml(w.term)}</span>
+            <span class="reading">${escapeHtml(w.reading)}</span>
+            ${owned ? `<button class="deck-remove-btn" data-word-id="${w.id}" aria-label="Remove ${escapeHtml(w.term)} from deck" title="Remove from deck">✕</button>` : ""}
           </div>
-          <div class="dictionary">${w.dictionary}</div>
+          <div class="dictionary">${escapeHtml(w.dictionary)}</div>
           <ul class="glossary saved-glossary">
-            ${w.glossary.map((g) => `<li>${g}</li>`).join("")}
+            ${w.glossary.map((g) => `<li>${escapeHtml(g)}</li>`).join("")}
           </ul>
         </div>
       `,
@@ -1103,34 +1107,39 @@ async function toggleDeck(btn) {
 
         wordsContainer.querySelectorAll(".deck-remove-btn").forEach((rbtn) => {
             rbtn.addEventListener("click", async () => {
-                const { deckId: dId, wordId, term } = rbtn.dataset;
-                const res = await authFetch(
-                    `/yomitan/api/decks/${dId}/words/${wordId}`,
-                    {
-                        method: "DELETE",
-                    },
-                );
-                if (res.ok) {
-                    rbtn.closest(".saved-word-entry").remove();
-                    // Update the count in the deck header
-                    const deckEntry = document.querySelector(
-                        `.deck-entry[data-deck-id="${dId}"]`,
+                const entry = rbtn.closest(".saved-word-entry");
+                const deckEntry = wordsContainer.closest(".deck-entry");
+                const term = entry.querySelector(".term").textContent;
+                const name = deckEntry.querySelector(".deck-name").textContent;
+                if (!confirm(
+                    `Remove “${term}” from “${name}”?\n\nIf this is its last deck, the saved word and its review progress will also be deleted.`,
+                )) return;
+
+                rbtn.disabled = true;
+                try {
+                    const res = await authFetch(
+                        `/yomitan/api/decks/${deckId}/words/${rbtn.dataset.wordId}`,
+                        { method: "DELETE" },
                     );
-                    const countEl = deckEntry.querySelector(".deck-count");
-                    const remaining =
-                        wordsContainer.querySelectorAll(
-                            ".saved-word-entry",
-                        ).length;
-                    countEl.textContent = wordCount(remaining);
-                    const deck = allDecks.find((d) => String(d.id) === dId);
-                    if (deck) deck.word_count = remaining;
-                    deckEntry.querySelector(".deck-header").style.setProperty("--words", remaining);
-                    updateDeckScale();
-                    if (remaining === 0) {
-                        wordsContainer.innerHTML =
-                            '<div class="no-results">No words in this deck</div>';
-                    }
+                    if (!res.ok) throw new Error("Failed to remove word");
+                } catch {
+                    rbtn.disabled = false;
+                    alert(`Could not remove “${term}”. Please try again.`);
+                    return;
                 }
+
+                entry.remove();
+                const deck = allDecks.find((d) => String(d.id) === deckId);
+                const remaining = Math.max(0, (deck?.word_count ?? words.length) - 1);
+                if (deck) deck.word_count = remaining;
+                deckEntry.querySelector(".deck-count").textContent = wordCount(remaining);
+                deckEntry.querySelector(".deck-header").style.setProperty("--words", remaining);
+                updateDeckScale();
+                if (!remaining && wordsContainer.classList.contains("open")) {
+                    wordsContainer.innerHTML = '<div class="no-results">No words in this deck</div>';
+                }
+                await loadSavedWords();
+                updateSaveButtons();
             });
         });
     } catch {

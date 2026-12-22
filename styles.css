@@ -856,13 +856,12 @@ body:has(#studentApp:not(.hidden)) {
 
 .deck-words.open {
     max-height: none;
-    padding: 0 8px 10px 32px;
 }
 
 .deck-words .saved-word-entry {
     background: #17171b;
     border-radius: 0;
-    padding: 10px 14px;
+    padding: 10px 14px 10px 34px;
     overflow-wrap: anywhere;
 }
 
@@ -922,9 +921,10 @@ body:has(#studentApp:not(.hidden)) {
 
 .deck-remove-btn {
     margin-left: auto;
+    flex-shrink: 0;
     background: none;
     border: none;
-    color: rgba(255, 255, 255, 0.2);
+    color: #9999a4;
     font-size: 0.9rem;
     cursor: pointer;
     padding: 4px 8px;
@@ -932,7 +932,8 @@ body:has(#studentApp:not(.hidden)) {
     transition: all 0.2s ease;
 }
 
-.deck-remove-btn:hover {
+.deck-remove-btn:hover,
+.deck-remove-btn:focus-visible {
     color: #ed4267;
     background: rgba(237, 66, 103, 0.12);
 }
@@ -1212,8 +1213,8 @@ body:has(#studentApp:not(.hidden)) {
         margin: 0;
     }
 
-    .deck-words.open {
-        padding: 0 0 8px;
+    .deck-words .saved-word-entry {
+        padding-inline: 14px;
     }
 
     .quiz-deck-columns,
