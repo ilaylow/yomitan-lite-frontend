@@ -2044,10 +2044,29 @@ const MIN_OCR_CONFIDENCE = 60;
 let lastClipboardContent = "";
 let lastImageHash = "";
 
-clipboardToggle.checked = localStorage.getItem("clipboardEnabled") === "true";
+// Guest and signed-in tabs share one opt-in on this browser.
+const CLIPBOARD_KEY = "clipboardEnabled";
+function restoreClipboardSetting() {
+    try {
+        clipboardToggle.checked = localStorage.getItem(CLIPBOARD_KEY) === "true";
+    } catch {
+        // Guests who block site storage can still opt in for this page.
+        clipboardToggle.checked = false;
+    }
+}
+
+restoreClipboardSetting();
+window.addEventListener("pageshow", restoreClipboardSetting);
+window.addEventListener("storage", (event) => {
+    if (event.key === CLIPBOARD_KEY || event.key === null) restoreClipboardSetting();
+});
 
 clipboardToggle.addEventListener("change", () => {
-    localStorage.setItem("clipboardEnabled", clipboardToggle.checked);
+    try {
+        localStorage.setItem(CLIPBOARD_KEY, clipboardToggle.checked);
+    } catch {
+        showLoginToast("Couldn’t save the clipboard setting on this device.");
+    }
 });
 
 async function checkClipboard() {

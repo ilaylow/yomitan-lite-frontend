@@ -72,8 +72,8 @@
             </div>
         </div>
 
-        <!-- Top-left home link -->
-        <a href="#/" class="home-link" id="homeLink">Yomitan-Lite</a>
+        <!-- Teacher mode reveals this link to return to the student list. -->
+        <a href="#/" class="home-link hidden" id="homeLink">Yomitan-Lite</a>
 
         <!-- Top-right auth bar. Two child groups; one shows based on auth state. -->
         <div class="auth-bar" id="authBar">
@@ -128,8 +128,7 @@
                         </button>
                     </div>
                     <label class="clipboard-toggle" title="Look up copied text and Japanese screenshots. When signed in, search text syncs across devices.">
-                        <input type="checkbox" id="clipboardToggle" />
-                        <span class="toggle-slider"></span>
+                        <input type="checkbox" id="clipboardToggle" role="switch" autocomplete="off" />
                         <span class="clipboard-label">Auto-search copied text and images</span>
                     </label>
                 </div>

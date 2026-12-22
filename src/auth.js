@@ -23,9 +23,9 @@ export function getRole() {
 }
 
 export function getStoredToken() {
-    const token = localStorage.getItem(AUTH_TOKEN_KEY);
-    if (!token) return null;
     try {
+        const token = localStorage.getItem(AUTH_TOKEN_KEY);
+        if (!token) return null;
         const payload = JSON.parse(atob(token.split(".")[1]));
         if (payload.exp * 1000 < Date.now()) {
             localStorage.removeItem(AUTH_TOKEN_KEY);
