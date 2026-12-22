@@ -31,29 +31,37 @@ h1 {
     letter-spacing: -0.5px;
 }
 
+body:has(#studentApp:not(.hidden)) {
+    padding-top: 118px;
+}
+
+#studentApp > h1 {
+    font-size: 2.45rem;
+    letter-spacing: -1.3px;
+    margin-bottom: 28px;
+}
+
 .search-row {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    gap: 14px;
     width: 100%;
 }
 
 .search-container {
     position: relative;
-    flex: 1;
 }
 
 .search-input {
     width: 100%;
-    padding: 16px 24px;
+    padding: 16px 55px 16px 18px;
     font-size: 1.1rem;
-    border: none;
-    border-radius: 50px;
-    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid #39393d;
+    border-radius: 11px;
+    background: #202023;
     color: #fff;
     outline: none;
-    transition: all 0.3s ease;
-    backdrop-filter: blur(10px);
+    transition: background 0.2s, box-shadow 0.2s;
 }
 
 .search-input::placeholder {
@@ -70,7 +78,7 @@ h1 {
     right: 8px;
     top: 50%;
     transform: translateY(-50%);
-    background: #ed4267;
+    background: transparent;
     border: none;
     border-radius: 50%;
     width: 40px;
@@ -83,50 +91,55 @@ h1 {
 }
 
 .search-btn:hover {
-    background: #ff6b6b;
-    transform: translateY(-50%) scale(1.05);
+    background: rgba(237, 66, 103, 0.12);
 }
 
 .search-btn svg {
-    width: 18px;
-    height: 18px;
-    fill: #fff;
+    width: 23px;
+    height: 23px;
+    fill: #ff6281;
 }
 
-/* Clipboard Toggle */
+/* Clipboard toggle */
+.clipboard-toggle {
+    position: relative;
+    display: flex;
+    flex-direction: row-reverse;
+    align-self: flex-end;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    min-height: 24px;
+}
+
 .clipboard-label {
-    font-size: 0.78rem;
-    color: #cfcfcf;
+    color: #aaaab1;
+    font-size: 13px;
     letter-spacing: 0.02em;
     font-weight: 500;
-    white-space: nowrap;
     transition: color 0.2s ease;
 }
+
+.clipboard-toggle:hover .clipboard-label,
 .clipboard-toggle input:checked ~ .clipboard-label {
     color: #ff8aab;
 }
-.clipboard-toggle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    padding: 8px 12px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
-    transition: background 0.3s ease;
-}
-
-.clipboard-toggle:hover {
-    background: rgba(255, 255, 255, 0.1);
-}
 
 .clipboard-toggle input {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.clipboard-toggle input:focus-visible + .toggle-slider {
+    outline: 2px solid #ff6281;
+    outline-offset: 3px;
 }
 
 .toggle-slider {
-    width: 36px;
-    height: 20px;
+    flex: 0 0 32px;
+    height: 18px;
     background: rgba(255, 255, 255, 0.2);
     border-radius: 10px;
     position: relative;
@@ -136,8 +149,8 @@ h1 {
 .toggle-slider::after {
     content: "";
     position: absolute;
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     background: #fff;
     border-radius: 50%;
     top: 2px;
@@ -150,18 +163,7 @@ h1 {
 }
 
 .clipboard-toggle input:checked + .toggle-slider::after {
-    transform: translateX(16px);
-}
-
-.clipboard-icon {
-    width: 20px;
-    height: 20px;
-    fill: rgba(255, 255, 255, 0.5);
-    transition: fill 0.3s ease;
-}
-
-.clipboard-toggle input:checked ~ .clipboard-icon {
-    fill: #ed4267;
+    transform: translateX(14px);
 }
 
 /* Word breakdown section — shows the input text segmented via Intl.Segmenter.
@@ -663,28 +665,24 @@ h1 {
 
 .view-tabs {
     display: flex;
-    gap: 4px;
-    margin-bottom: 1.5rem;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 10px;
-    padding: 4px;
+    border-bottom: 1px solid #303034;
+    margin-bottom: 22px;
 }
 
 .view-tab {
     flex: 1;
     background: transparent;
-    color: rgba(255, 255, 255, 0.5);
+    color: #b4b4ba;
     border: none;
-    padding: 8px 16px;
-    border-radius: 7px;
-    font-size: 0.9rem;
+    padding: 12px 0;
+    font-size: 15px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .view-tab.active {
-    background: rgba(237, 66, 103, 0.2);
-    color: #ed4267;
+    color: #ff6281;
+    box-shadow: 0 2px #ed4267;
     font-weight: 600;
 }
 
@@ -2434,8 +2432,7 @@ h1 {
 }
 .auth-howto-link {
     font-size: 0.85rem;
-    color: #ed4267;
-    font-weight: 600;
+    color: #ccc;
     text-decoration: none;
     padding: 4px 6px;
     border-radius: 6px;
@@ -2448,18 +2445,17 @@ h1 {
     background: rgba(237, 66, 103, 0.08);
 }
 .auth-login-btn {
-    background: #4f8cff;
-    color: #fff;
-    border: none;
+    background: transparent;
+    color: #ccc;
+    border: 1px solid #444448;
     padding: 6px 14px;
-    border-radius: 8px;
+    border-radius: 6px;
     font-size: 0.85rem;
-    font-weight: 600;
     cursor: pointer;
     transition: background 0.15s;
 }
 .auth-login-btn:hover {
-    background: #6aa0ff;
+    background: rgba(255, 255, 255, 0.08);
 }
 .login-card {
     position: relative;
@@ -2871,24 +2867,21 @@ h1 {
         transform: none;
     }
 
-    /* Search row: stack the input and clipboard toggle */
-    .search-row {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 10px;
-    }
-    .clipboard-toggle {
-        align-self: flex-end;
+    body:has(#studentApp:not(.hidden)) {
+        padding-top: 82px;
     }
 
-    /* View tabs: distribute evenly */
-    .view-tabs {
-        gap: 6px;
+    #studentApp > h1 {
+        font-size: 2rem;
+        margin-bottom: 20px;
     }
+
+    .view-tabs {
+        margin-bottom: 18px;
+    }
+
     .view-tab {
-        flex: 1;
-        font-size: 0.85rem;
-        padding: 8px 6px;
+        font-size: 14px;
     }
 
     /* Results & cards take full width */
@@ -3092,15 +3085,6 @@ h1 {
 .teacher-tag-pick-btn:hover {
     background: var(--tag-color, rgba(255, 255, 255, 0.1));
     color: #fff;
-}
-
-/* App subtitle under the Yomitan-Lite h1 */
-.app-subtitle {
-    color: #999;
-    font-size: 0.95rem;
-    text-align: center;
-    margin: -1.25rem 0 1.75rem;
-    font-weight: 400;
 }
 
 /* Top-left "Yomitan-Lite" home link (mirrors the auth-bar position on the right) */
