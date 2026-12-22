@@ -1,6 +1,7 @@
 // Student mode: dictionary lookup UI, saved words, decks, quiz, search history,
 // and the clipboard-watching auto-search (text + image OCR).
 
+import { createHistory } from "./history.js";
 import * as wanakana from "wanakana";
 import escapeHtml from "lodash/escape.js";
 import {
@@ -23,7 +24,11 @@ const searchInput = document.getElementById("searchInput");
 const searchBtn = document.getElementById("searchBtn");
 const resultsContainer = document.getElementById("results");
 const clipboardToggle = document.getElementById("clipboardToggle");
-const historyList = document.getElementById("historyList");
+const searchHistory = createHistory((query) => {
+    document.getElementById("tabSearch").click();
+    searchInput.value = query;
+    handleSearch();
+});
 
 // Bind wanakana to convert romaji to hiragana as you type
 wanakana.bind(searchInput, { IMEMode: true });
@@ -36,6 +41,7 @@ export function enterStudentMode() {
     // Hide the top-left home link on the student view — the teacher banner
     // sits in the same corner. The page h1 already serves the title role here.
     document.getElementById("homeLink")?.classList.add("hidden");
+    searchHistory.refresh();
     if (isLoggedIn()) loadMyTeacher();
 }
 
@@ -2031,65 +2037,6 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
     });
 });
 
-// ── Query history ──────────────────────────────────────────────────────────────
-
-const MAX_HISTORY_LENGTH = 50;
-const HISTORY_STORAGE_KEY = "queryHistory";
-
-function loadHistory() {
-    try {
-        const stored = localStorage.getItem(HISTORY_STORAGE_KEY);
-        return stored ? JSON.parse(stored) : [];
-    } catch {
-        return [];
-    }
-}
-
-function saveHistory(history) {
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
-}
-
-function addToHistory(query) {
-    if (!query || !query.trim()) return;
-
-    let history = loadHistory();
-    history = history.filter((item) => item !== query);
-    history.unshift(query);
-    if (history.length > MAX_HISTORY_LENGTH) {
-        history = history.slice(0, MAX_HISTORY_LENGTH);
-    }
-    saveHistory(history);
-    renderHistory();
-}
-
-function renderHistory() {
-    const history = loadHistory();
-
-    if (history.length === 0) {
-        historyList.innerHTML =
-            '<div class="history-empty">No history yet</div>';
-        return;
-    }
-
-    historyList.innerHTML = history
-        .map(
-            (query) =>
-                `<div class="history-item" data-query="${query}">${query}</div>`,
-        )
-        .join("");
-
-    historyList.querySelectorAll(".history-item").forEach((item) => {
-        item.addEventListener("click", () => {
-            const query = item.dataset.query;
-            searchInput.value = query;
-            searchInput.dispatchEvent(new Event("input"));
-            handleSearch();
-        });
-    });
-}
-
-renderHistory();
-
 // ── Clipboard listener ─────────────────────────────────────────────────────────
 
 const MAX_CLIPBOARD_LENGTH = 50;
@@ -2198,7 +2145,7 @@ async function handleSearch(overrideQuery) {
     const query = (overrideQuery ?? searchInput.value).trim();
     if (!query) return;
 
-    addToHistory(query);
+    searchHistory.add(query);
 
     resultsContainer.innerHTML =
         '<div class="loading"><div class="spinner"></div></div>';

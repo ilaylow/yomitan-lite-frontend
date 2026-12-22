@@ -17,6 +17,12 @@ build framework, just vanilla JS bundled with esbuild.
 Search and OCR work without sign-in. Saving, decks, quiz, and teacher
 features require Google sign-in.
 
+The History sidebar syncs the last 50 distinct dictionary searches for a
+signed-in student, including clipboard searches and text recognised from
+screenshots. Open the panel to refresh it. Use × to remove one query or
+Clear all to clear account history across devices. Guest history stays in
+this browser and is never imported automatically on sign-in.
+
 ## Running it locally
 
 You need [yomitan-api](https://github.com/ilaylow/yomitan-api) running on port

@@ -487,6 +487,7 @@ body:has(#studentApp:not(.hidden)) {
 }
 
 .history-trigger {
+    border: none;
     width: 32px;
     height: 48px;
     background: rgba(255, 255, 255, 0.08);
@@ -521,38 +522,57 @@ body:has(#studentApp:not(.hidden)) {
     left: 32px;
     top: 50%;
     transform: translateY(-50%);
-    width: 0;
-    max-height: 400px;
-    background: rgba(22, 33, 62, 0.95);
-    border-radius: 0 12px 12px 0;
-    backdrop-filter: blur(20px);
+    width: min(300px, calc(100vw - 44px));
+    max-height: min(420px, 85dvh);
+    display: none;
+    flex-direction: column;
+    background: #19191d;
+    border: 1px solid #39393d;
+    border-radius: 10px;
     overflow: hidden;
-    transition: all 0.3s ease;
-    opacity: 0;
-    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
 }
 
-.history-sidebar:hover .history-panel,
 .history-sidebar.open .history-panel {
-    width: 220px;
-    opacity: 1;
+    display: flex;
+}
+
+.history-header,
+.history-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #2c2c31;
 }
 
 .history-header {
-    padding: 12px 16px;
-    font-size: 0.75rem;
+    padding: 0 12px;
+    min-height: 44px;
+    justify-content: space-between;
+    font-size: 14px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.4);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    white-space: nowrap;
+    color: #efeff2;
+}
+
+.history-panel button {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #b4b4ba;
+    min-height: 40px;
+}
+
+.history-panel button:focus-visible {
+    outline: 2px solid #ff6281;
+    outline-offset: -2px;
+}
+
+.history-panel button:hover {
+    color: #ff8098;
 }
 
 .history-list {
-    max-height: 350px;
     overflow-y: auto;
-    overflow-x: hidden;
+    overscroll-behavior: contain;
 }
 
 .history-list::-webkit-scrollbar {
@@ -568,31 +588,31 @@ body:has(#studentApp:not(.hidden)) {
     border-radius: 2px;
 }
 
-.history-item {
-    padding: 10px 16px;
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
+.history-panel .history-item {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    padding: 8px 12px;
+    color: #ececf1;
+    font-size: 15px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    border-left: 2px solid transparent;
 }
 
-.history-item:hover {
-    background: rgba(237, 66, 103, 0.15);
-    color: #fff;
-    border-left-color: #ed4267;
+.history-row:hover {
+    background: #222228;
 }
 
-.history-empty {
-    padding: 20px 16px;
-    color: rgba(255, 255, 255, 0.4);
-    font-size: 0.85rem;
-    text-align: center;
-    font-style: italic;
-    white-space: nowrap;
+.history-remove {
+    width: 40px;
+    font-size: 18px;
+}
+
+#historyStatus:not(:empty) {
+    padding: 12px;
+    color: #b4b4ba;
+    font-size: 14px;
 }
 
 /* ── Login overlay ─────────────────────────────────────────────────────────── */
@@ -2867,6 +2887,12 @@ body:has(#studentApp:not(.hidden)) {
         top: auto;
         bottom: 16px;
         left: 0;
+        transform: none;
+    }
+
+    .history-panel {
+        top: auto;
+        bottom: 0;
         transform: none;
     }
 
