@@ -1250,13 +1250,12 @@ body:has(#studentApp:not(.hidden)) {
     white-space: nowrap;
 }
 
-/* Quiz card */
+/* Quiz and review questions */
 .quiz-card {
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
-    padding: 2rem;
+    background: #19191d;
+    border-radius: 10px;
+    padding: clamp(14px, 3vw, 22px);
     margin-bottom: 24px;
-    backdrop-filter: blur(10px);
 }
 
 .quiz-term {
@@ -1264,14 +1263,16 @@ body:has(#studentApp:not(.hidden)) {
     font-weight: 700;
     color: #fff;
     text-align: center;
-    margin-bottom: 2rem;
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
 }
 
-.quiz-step {
-    margin-bottom: 1.5rem;
+.quiz-step-meaning {
+    margin-top: 14px;
 }
-.quiz-step:last-child {
-    margin-bottom: 0;
+
+.quiz-feedback:empty {
+    display: none;
 }
 
 .quiz-label {
@@ -1294,10 +1295,11 @@ body:has(#studentApp:not(.hidden)) {
 .quiz-reading-input {
     flex: 1;
     min-width: 0;
-    padding: 12px 16px;
+    padding: 8px 12px;
+    min-height: 44px;
     font-size: 1.1rem;
     border: 2px solid rgba(255, 255, 255, 0.15);
-    border-radius: 10px;
+    border-radius: 7px;
     background: rgba(255, 255, 255, 0.05);
     color: #fff;
     outline: none;
@@ -1324,12 +1326,13 @@ body:has(#studentApp:not(.hidden)) {
 }
 
 .quiz-submit-btn {
-    padding: 12px 24px;
+    padding: 8px 12px;
+    min-height: 44px;
     flex-shrink: 0;
     background: #ed4267;
     color: #fff;
     border: none;
-    border-radius: 10px;
+    border-radius: 7px;
     font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
@@ -1355,10 +1358,11 @@ body:has(#studentApp:not(.hidden)) {
 
 .quiz-option-btn {
     width: 100%;
-    padding: 12px 16px;
+    padding: 8px 12px;
+    min-height: 44px;
     background: rgba(255, 255, 255, 0.06);
     border: 2px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
+    border-radius: 7px;
     color: rgba(255, 255, 255, 0.9);
     display: flex;
     align-items: center;
@@ -1431,38 +1435,6 @@ body:has(#studentApp:not(.hidden)) {
 .quiz-next-btn:hover {
     background: rgba(237, 66, 103, 0.2);
     color: #ed4267;
-}
-
-/* Keep the kanji large while bringing the answer choices closer. */
-.quiz-card-compact {
-    background: #19191d;
-    border-radius: 10px;
-    padding: clamp(14px, 3vw, 22px);
-}
-
-.quiz-card-compact .quiz-term {
-    margin-bottom: 14px;
-    overflow-wrap: anywhere;
-}
-
-.quiz-card-compact .quiz-step-reading {
-    margin-bottom: 0;
-}
-
-.quiz-card-compact .quiz-step-meaning {
-    margin-top: 14px;
-}
-
-.quiz-card-compact .quiz-feedback:empty {
-    display: none;
-}
-
-.quiz-card-compact .quiz-option-btn,
-.quiz-card-compact .quiz-reading-input,
-.quiz-card-compact .quiz-submit-btn {
-    padding: 8px 12px;
-    min-height: 44px;
-    border-radius: 7px;
 }
 
 /* Results */
@@ -3116,84 +3088,96 @@ body:has(#studentApp:not(.hidden)) {
     }
 }
 
-/* ── Review intro screen ──────────────────────────────────────────────────── */
-.review-intro {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
-    padding: 2rem;
-    text-align: center;
-    margin-bottom: 24px;
-}
-.review-stats {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 10px;
-    margin: 1rem 0;
-}
-.review-stat-num {
-    font-size: 3rem;
-    font-weight: 700;
-    color: #ed4267;
-    line-height: 1;
-}
-.review-stat-label {
-    color: #aaa;
-    font-size: 0.95rem;
-}
-.review-intro-sub {
-    color: #bbb;
-    font-size: 0.9rem;
-    margin: 1rem auto 1.5rem;
-    max-width: 480px;
-    line-height: 1.55;
+/* Review queue and session results */
+.review-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
 }
 
-/* ── Review stage breakdown ───────────────────────────────────────────────── */
-.review-stages {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin-bottom: 24px;
-}
-@media (max-width: 720px) {
-    .review-stages {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-.review-stage {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 12px;
-    padding: 16px 18px;
-    text-align: center;
-}
-.review-stage-num {
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: #fff;
-    line-height: 1;
-    margin-bottom: 6px;
-}
-.review-stage-label {
-    font-size: 0.85rem;
-    color: #ddd;
+.review-summary h2 {
+    color: #efeff2;
+    font-size: 20px;
     font-weight: 600;
-    margin-bottom: 2px;
 }
-.review-stage-sub {
-    font-size: 0.7rem;
-    color: #888;
-}
-/* Subtle stage tints — left border + matching tag color */
-.review-stage-new { border-left: 3px solid rgba(255, 255, 255, 0.25); }
-.review-stage-learning { border-left: 3px solid #f0b232; }
-.review-stage-reviewing { border-left: 3px solid #2dd4bf; }
-.review-stage-mastered { border-left: 3px solid #6cd07a; }
 
-.review-empty-note {
-    color: #aaa;
-    font-size: 0.9rem;
-    margin: 0 auto;
-    max-width: 480px;
+.review-summary p {
+    margin-top: 4px;
+    color: #aaaab1;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.review-action {
+    padding: 0 15px;
+    min-height: 40px;
+    background: #ff6281;
+    color: #170b0e;
+    border: none;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.review-action:hover {
+    background: #ff8098;
+}
+
+.review-action:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+
+.review-stages {
+    width: 100%;
+    border-collapse: collapse;
+    color: #efeff2;
+    font-size: 14px;
+    text-align: left;
+}
+
+.review-stages th,
+.review-stages td {
+    padding: 11px 4px;
+    border-bottom: 1px solid #29292e;
+    font-weight: 400;
+}
+
+.review-stages thead th,
+.review-stages td:nth-child(2) {
+    color: #a4a4ae;
+    font-size: 13px;
+}
+
+.review-stages tr > :last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.review-results .quiz-breakdown {
+    gap: 0;
+}
+
+.review-results .quiz-breakdown-row {
+    border: 0;
+    border-bottom: 1px solid #29292e;
+    border-radius: 0;
+    background: transparent;
+    padding: 10px 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .review-results .quiz-breakdown-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 12px;
+    }
+
+    .review-results .quiz-breakdown-term {
+        grid-column: 1 / -1;
+    }
 }

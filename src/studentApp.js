@@ -1135,7 +1135,6 @@ let quizScore = { reading: 0, meaning: 0, total: 0 };
 // 'review' = SRS queue from /api/review/due. Same renderer in both cases.
 let quizMode = "deck";
 let quizCardShownAt = 0;
-let reviewQueueMeta = { total_due: 0, cap: 30 };
 // Per-word right/wrong, parallel to quizWords. Sent to backend on submit so
 // the teacher view can show which specific words the student got wrong.
 let quizWordResults = [];
@@ -1617,7 +1616,7 @@ function renderQuizQuestion() {
       </div>
       <span class="quiz-progress-text">${quizIndex + 1} / ${quizWords.length}</span>
     </div>
-    <div class="quiz-card${quizMode === "deck" ? " quiz-card-compact" : ""}">
+    <div class="quiz-card">
       <div class="quiz-term">${word.term}</div>
       <div class="quiz-step quiz-step-reading">
         <label class="quiz-label" for="quizReadingInput">Type the reading</label>
@@ -1830,8 +1829,16 @@ async function renderQuizResults() {
         })
         .join("");
 
-    container.innerHTML = `
-    <div class="quiz-results">
+    const isReview = quizMode === "review";
+    const summary = isReview
+        ? `<div class="review-summary">
+             <div>
+               <h2>Review complete</h2>
+               <p>Reading ${quizScore.reading}/${quizScore.total} · Meaning ${quizScore.meaning}/${quizScore.total}</p>
+             </div>
+             <button class="review-action" id="quizRetryBtn">Back to review</button>
+           </div>`
+        : `
       <h2 class="quiz-title">Quiz Complete</h2>
       <div class="quiz-results-grid">
         <div class="quiz-result-card">
@@ -1844,12 +1851,16 @@ async function renderQuizResults() {
           <div class="quiz-result-label">Meanings</div>
           <div class="quiz-result-bar"><div class="quiz-result-fill" style="width: ${meaningPct}%"></div></div>
         </div>
-      </div>
+      </div>`;
+
+    container.innerHTML = `
+    <div class="${isReview ? "review-results" : "quiz-results"}">
+      ${summary}
       <div class="quiz-breakdown">
         <h3 class="quiz-breakdown-title">Word breakdown</h3>
         ${breakdownRows}
       </div>
-      <button class="quiz-retry-btn" id="quizRetryBtn">${quizMode === "review" ? "Next batch" : "Try Another Deck"}</button>
+      ${isReview ? "" : '<button class="quiz-retry-btn" id="quizRetryBtn">Try Another Deck</button>'}
     </div>
   `;
 
@@ -1865,9 +1876,49 @@ async function renderQuizResults() {
 }
 
 // ── Review intro screen ─────────────────────────────────────────────────────
-/** Shown when the Review tab is opened. Fetches due count, shows a single
- *  "Begin Review" button. Clicking it starts the same quiz flow but in
- *  review mode (words come from /api/review/due rather than a deck). */
+function wordCount(n) {
+    return `${n.toLocaleString()} word${n === 1 ? "" : "s"}`;
+}
+
+function reviewIntroHTML(stats, due, batchSize) {
+    const total = Number(stats.total) || 0;
+    if (!total && !batchSize) {
+        return `<div class="review-summary">
+          <div>
+            <h2>No words yet</h2>
+            <p>Save a word in Search to start reviewing.</p>
+          </div>
+          <button class="review-action" id="reviewSearchBtn">Find words</button>
+        </div>`;
+    }
+
+    const stages = [
+        ["New", "Never reviewed", stats.new_count],
+        ["Learning", "Under 7 days", stats.learning_count],
+        ["Reviewing", "7–29 days", stats.reviewing_count],
+        ["Mastered", "30+ days", stats.mastered_count],
+    ];
+    return `
+        <div class="review-summary">
+          <div>
+            <h2>${batchSize ? wordCount(due) + " due" : "All caught up"}</h2>
+            <p>${wordCount(total)} in your library</p>
+          </div>
+          ${batchSize ? `<button class="review-action" id="reviewBeginBtn">Review ${wordCount(batchSize)}</button>` : ""}
+        </div>
+        <table class="review-stages">
+          <thead><tr><th>Stage</th><th>Review interval</th><th>Words</th></tr></thead>
+          <tbody>
+            ${stages.map(([stage, interval, count]) => `
+              <tr>
+                <th scope="row">${stage}</th>
+                <td>${interval}</td>
+                <td>${(Number(count) || 0).toLocaleString()}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>`;
+}
+
 async function renderReviewIntro() {
     const container = document.getElementById("quizContent");
     if (!isLoggedIn()) {
@@ -1888,58 +1939,14 @@ async function renderReviewIntro() {
             container.innerHTML = `<div class="error">Failed to load reviews.</div>`;
             return;
         }
-        const { words, total_due, cap } = await dueRes.json();
+        const { words, total_due } = await dueRes.json();
         const stats = await statsRes.json();
-        reviewQueueMeta = { total_due, cap };
-
-        const totalAll = Number(stats.total) || 0;
-        const dueCount = Number(stats.due_count) || 0;
-        const newCount = Number(stats.new_count) || 0;
-        const learningCount = Number(stats.learning_count) || 0;
-        const reviewingCount = Number(stats.reviewing_count) || 0;
-        const masteredCount = Number(stats.mastered_count) || 0;
-
-        const beginBtn = dueCount > 0 && words && words.length > 0
-            ? `<button class="quiz-retry-btn" id="reviewBeginBtn">Begin Review</button>`
-            : `<p class="review-empty-note">No words due right now. Come back tomorrow, or save more words to grow your library.</p>`;
-
-        const sessionLabel = words?.length
-            ? `Review ${words.length} today. Words you struggle with come back sooner; words you get cleanly bump out further.`
-            : "";
-
-        container.innerHTML = `
-            <div class="review-intro">
-                <h2 class="quiz-title">Daily Review</h2>
-                <div class="review-stats">
-                    <span class="review-stat-num">${dueCount}</span>
-                    <span class="review-stat-label">due now ・ ${totalAll} total</span>
-                </div>
-                ${sessionLabel ? `<p class="review-intro-sub">${sessionLabel}</p>` : ""}
-                ${beginBtn}
-            </div>
-            <div class="review-stages">
-                <div class="review-stage review-stage-new">
-                    <div class="review-stage-num">${newCount}</div>
-                    <div class="review-stage-label">New</div>
-                    <div class="review-stage-sub">Never reviewed</div>
-                </div>
-                <div class="review-stage review-stage-learning">
-                    <div class="review-stage-num">${learningCount}</div>
-                    <div class="review-stage-label">Learning</div>
-                    <div class="review-stage-sub">&lt; 7 day intervals</div>
-                </div>
-                <div class="review-stage review-stage-reviewing">
-                    <div class="review-stage-num">${reviewingCount}</div>
-                    <div class="review-stage-label">Reviewing</div>
-                    <div class="review-stage-sub">7 – 30 day intervals</div>
-                </div>
-                <div class="review-stage review-stage-mastered">
-                    <div class="review-stage-num">${masteredCount}</div>
-                    <div class="review-stage-label">Mastered</div>
-                    <div class="review-stage-sub">30+ day intervals</div>
-                </div>
-            </div>
-        `;
+        // The queue response counts all due words but only returns one batch.
+        container.innerHTML = reviewIntroHTML(stats, total_due, words.length);
+        document.getElementById("reviewSearchBtn")?.addEventListener("click", () => {
+            document.getElementById("tabSearch").click();
+            searchInput.focus();
+        });
         document.getElementById("reviewBeginBtn")?.addEventListener("click", () => {
             // Normalize the review API rows to the quiz word shape (id, term,
             // reading, glossary). Backend sends glossary already parsed as JSON.
