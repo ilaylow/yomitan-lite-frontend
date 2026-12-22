@@ -781,11 +781,14 @@ body:has(#studentApp:not(.hidden)) {
     min-height: 52px;
     padding: 6px 0;
     cursor: pointer;
+    background-image: linear-gradient(90deg, #ed426721, transparent);
+    background-size: calc(100% * var(--words) / var(--largest-deck)) 100%;
+    background-repeat: no-repeat;
 }
 
 .deck-header:hover,
 .quiz-deck-btn:hover {
-    background: #1a1a1e;
+    background-color: #1a1a1e;
 }
 
 .deck-name,
@@ -1038,10 +1041,38 @@ body:has(#studentApp:not(.hidden)) {
     gap: 4px;
 }
 
+.quiz-deck-score {
+    --ink: color-mix(in oklch, #ff899d, #77d8b1 var(--score));
+    color: var(--ink, #dfdfe5);
+    justify-self: end;
+    width: min(54px, 100%);
+}
+
+.quiz-deck-score::after {
+    content: "";
+    display: block;
+    margin-top: 4px;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, currentColor var(--score), #34343b var(--score));
+    opacity: 0.8;
+}
+
 .quiz-deck-no-score {
     grid-column: span 2;
     font-size: 13px;
-    color: #9696a1;
+    color: #b4a6d6;
+}
+
+.quiz-deck-no-score::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 7px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    vertical-align: 1px;
 }
 
 /* Shared deck search and filters */
@@ -3156,6 +3187,21 @@ body:has(#studentApp:not(.hidden)) {
 .review-stages tr > :last-child {
     text-align: right;
     font-variant-numeric: tabular-nums;
+}
+
+.review-stages tbody tr:nth-child(1) { --stage: #b4a6d6; }
+.review-stages tbody tr:nth-child(2) { --stage: #edbd78; }
+.review-stages tbody tr:nth-child(3) { --stage: #88b9e8; }
+.review-stages tbody tr:nth-child(4) { --stage: #77d8b1; }
+
+.review-stages tbody tr {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--stage) 15%, transparent),
+        transparent var(--share));
+}
+
+.review-stages tbody th {
+    padding-left: 10px;
+    color: var(--stage);
 }
 
 .review-results .quiz-breakdown {

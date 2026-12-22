@@ -591,6 +591,12 @@ async function applyAllDecksFilters() {
 
 let lastFilteredDecks = [];
 
+// Keep the same scale across pages and filters, even if the largest deck is hidden.
+function updateDeckScale() {
+    const largest = allDecks.reduce((max, deck) => Math.max(max, deck.word_count), 1);
+    document.getElementById("decksFilteredList")?.style.setProperty("--largest-deck", largest);
+}
+
 async function renderFilteredDeckEntries(decks, resetPage = true) {
     const listContainer = document.getElementById("decksFilteredList");
     const paginationContainer = document.getElementById("decksPagination");
@@ -646,6 +652,7 @@ async function renderFilteredDeckEntries(decks, resetPage = true) {
         }),
     );
 
+    updateDeckScale();
     listContainer.innerHTML = pageDecks
         .map((d) => {
             const tags = deckTagsMap.get(d.id) || [];
@@ -679,7 +686,7 @@ async function renderFilteredDeckEntries(decks, resetPage = true) {
                 : "";
             return `
       <div class="deck-entry${owned ? "" : " deck-assigned"}" data-deck-id="${d.id}" data-owned="${owned ? 1 : 0}">
-        <div class="deck-header">
+        <div class="deck-header" style="--words: ${Number(d.word_count)}">
           <button class="deck-toggle-btn" data-deck-id="${d.id}" aria-expanded="false"
             aria-controls="deckWords-${d.id}" aria-label="Show words in ${escapeHtml(d.name)}">▸</button>
           <span class="deck-name">${escapeHtml(d.name)}</span>
@@ -1023,6 +1030,8 @@ async function deleteDeck(deckId) {
             entry.remove();
             // Remove from in-memory list too
             allDecks = allDecks.filter((d) => String(d.id) !== String(deckId));
+            lastFilteredDecks = lastFilteredDecks.filter((d) => String(d.id) !== String(deckId));
+            updateDeckScale();
             const remaining = document.querySelectorAll(".deck-entry").length;
             if (remaining === 0) {
                 const listContainer =
@@ -1112,7 +1121,11 @@ async function toggleDeck(btn) {
                         wordsContainer.querySelectorAll(
                             ".saved-word-entry",
                         ).length;
-                    countEl.textContent = `${remaining} word${remaining !== 1 ? "s" : ""}`;
+                    countEl.textContent = wordCount(remaining);
+                    const deck = allDecks.find((d) => String(d.id) === dId);
+                    if (deck) deck.word_count = remaining;
+                    deckEntry.querySelector(".deck-header").style.setProperty("--words", remaining);
+                    updateDeckScale();
                     if (remaining === 0) {
                         wordsContainer.innerHTML =
                             '<div class="no-results">No words in this deck</div>';
@@ -1466,6 +1479,12 @@ async function applyQuizAllFilters() {
     }
 }
 
+function quizScoreHTML(label, correct, total) {
+    const pct = Math.round((correct / total) * 100);
+    return `<span class="quiz-deck-score" aria-label="${label} ${pct}%"
+              style="--score: ${pct}%">${pct}%</span>`;
+}
+
 async function renderFilteredDecks(decks, resetPage = true) {
     const listContainer = document.getElementById("quizDeckList");
     const paginationContainer = document.getElementById("quizPagination");
@@ -1527,15 +1546,9 @@ async function renderFilteredDecks(decks, resetPage = true) {
       </div>` + pageDecks
         .map((d) => {
             const score = quizDeckScores.get(d.id);
-            const readingPct = score
-                ? Math.round((score.reading_score / score.total) * 100)
-                : 0;
-            const meaningPct = score
-                ? Math.round((score.meaning_score / score.total) * 100)
-                : 0;
-            const scoreHtml = score
-                ? `<span aria-label="Reading ${readingPct}%">${readingPct}%</span>
-                   <span aria-label="Meaning ${meaningPct}%">${meaningPct}%</span>`
+            const scoreHtml = score?.total > 0
+                ? quizScoreHTML("Reading", score.reading_score, score.total)
+                    + quizScoreHTML("Meaning", score.meaning_score, score.total)
                 : '<span class="quiz-deck-no-score">Unattempted</span>';
             const tags = deckTagsMap.get(d.id) || [];
             const owned = d.owned === undefined ? true : !!d.owned;
@@ -1910,7 +1923,7 @@ function reviewIntroHTML(stats, due, batchSize) {
           <thead><tr><th>Stage</th><th>Review interval</th><th>Words</th></tr></thead>
           <tbody>
             ${stages.map(([stage, interval, count]) => `
-              <tr>
+              <tr style="--share: ${total ? (Number(count) || 0) / total * 100 : 0}%">
                 <th scope="row">${stage}</th>
                 <td>${interval}</td>
                 <td>${(Number(count) || 0).toLocaleString()}</td>
