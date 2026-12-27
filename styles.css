@@ -904,6 +904,14 @@ body:has(#studentApp:not(.hidden)) {
     margin-bottom: 0.35rem;
 }
 
+.word-headword {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.6rem;
+    min-width: 0;
+}
+
 .deck-words .saved-word-header .term {
     font-size: 1.3rem;
     font-weight: 700;
@@ -947,8 +955,121 @@ body:has(#studentApp:not(.hidden)) {
     border-radius: 50%;
 }
 
-.deck-remove-btn {
+.context-toggle {
     margin-left: auto;
+    flex: none;
+    background: none;
+    border: 0;
+    color: #b8b8c1;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    padding: 5px 2px;
+}
+
+.context-toggle:hover,
+.context-toggle:focus-visible,
+.context-toggle[aria-expanded="true"] {
+    color: #ff8aab;
+}
+
+.word-context:not(:empty) {
+    margin: 10px 0 3px;
+    border-left: 2px solid #ed42677a;
+    padding-left: 12px;
+}
+
+.context-sentence,
+.context-notes {
+    color: #f2f2f4;
+    white-space: pre-wrap;
+    line-height: 1.6;
+}
+
+.context-notes {
+    color: #b8b8c1;
+    font-size: 0.875rem;
+}
+
+.context-sentence + .context-notes {
+    margin-top: 4px;
+}
+
+.context-editor {
+    display: grid;
+    gap: 10px;
+    font-size: 0.82rem;
+    color: #d5d5dd;
+}
+
+.context-editor textarea {
+    display: block;
+    margin-top: 5px;
+    width: 100%;
+    resize: vertical;
+    min-height: 3.5rem;
+    padding: 7px 10px;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.45;
+    background: #101012;
+    color: #fff;
+    border: 1px solid #404046;
+    border-radius: 6px;
+}
+
+.context-editor textarea:focus {
+    outline: 1px solid #ff6281;
+    outline-offset: -1px;
+}
+
+.context-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.context-actions span {
+    color: #a7a7b1;
+    font-size: 0.75rem;
+    margin-right: auto;
+}
+
+.context-actions button {
+    flex: none;
+    padding: 8px 11px;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.context-actions .context-save {
+    background: #ff7893;
+    color: #17171b;
+    font-weight: 600;
+}
+
+.context-actions button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.context-actions button:enabled:hover {
+    filter: brightness(1.15);
+}
+
+.context-editor [role="alert"]:empty {
+    display: none;
+}
+
+.context-editor [role="alert"] {
+    color: #ff8aab;
+}
+
+.deck-remove-btn {
     flex-shrink: 0;
     background: none;
     border: none;
@@ -958,6 +1079,10 @@ body:has(#studentApp:not(.hidden)) {
     padding: 4px 8px;
     border-radius: 6px;
     transition: all 0.2s ease;
+}
+
+.word-headword + .deck-remove-btn {
+    margin-left: auto;
 }
 
 .deck-remove-btn:hover,

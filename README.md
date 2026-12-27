@@ -10,6 +10,7 @@ build framework, just vanilla JS bundled with esbuild.
 
 - Look up Japanese words and sentences, with morpheme breakdown
 - Save words into decks, tag them, and quiz yourself on reading + meaning
+- Add a private sentence or personal notes to a word in Decks
 - Paste a screenshot from your clipboard and the OCR service reads it,
   then the dictionary opens on the recognised text
 - Teachers can add students, assign decks, and see per-word quiz results
@@ -22,6 +23,12 @@ signed-in student, including clipboard searches and text recognised from
 screenshots. Open the panel to refresh it. Use × to remove one query or
 Clear all to clear account history across devices. Guest history stays in
 this browser and is never imported automatically on sign-in.
+
+In Decks, expand a deck and choose **+ Add context** next to a word.
+Sentence and Notes are both optional. Use **Edit context** to change them.
+Empty both fields and choose **Clear context** to remove them. Context syncs
+across devices and decks containing the same saved word. Other people who
+can see the deck cannot read your context.
 
 ## Running it locally
 

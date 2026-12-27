@@ -2,6 +2,7 @@
 // and the clipboard-watching auto-search (text + image OCR).
 
 import { createHistory } from "./history.js";
+import { attachWordContext } from "./wordContext.js";
 import * as wanakana from "wanakana";
 import escapeHtml from "lodash/escape.js";
 import {
@@ -122,7 +123,7 @@ async function saveWord(term, reading, dictionary, glossary) {
 }
 
 async function unsaveWord(term) {
-    if (!confirm(`Remove “${term}” from your saved words and all decks? This also deletes its review progress.`)) {
+    if (!confirm(`Remove “${term}” from your saved words and all decks? This also deletes its context and review progress.`)) {
         return false;
     }
 
@@ -1078,7 +1079,8 @@ async function toggleDeck(btn) {
         '<div class="loading"><div class="spinner"></div></div>';
 
     try {
-        const res = await authFetch(`/yomitan/api/decks/${deckId}/words`);
+        const account = getStoredEmail();
+        const res = await authFetch(`/yomitan/api/decks/${deckId}/words?context=1`);
         if (!res.ok) {
             wordsContainer.innerHTML =
                 '<div class="error">Failed to load words</div>';
@@ -1098,8 +1100,10 @@ async function toggleDeck(btn) {
                 (w) => `
         <div class="saved-word-entry" data-id="${w.id}">
           <div class="saved-word-header">
-            <span class="term">${escapeHtml(w.term)}</span>
-            <span class="reading">${escapeHtml(w.reading)}</span>
+            <div class="word-headword">
+              <span class="term">${escapeHtml(w.term)}</span>
+              <span class="reading">${escapeHtml(w.reading)}</span>
+            </div>
             ${owned ? `<button class="deck-remove-btn" data-word-id="${w.id}" aria-label="Remove ${escapeHtml(w.term)} from deck" title="Remove from deck">✕</button>` : ""}
           </div>
           <div class="dictionary">${escapeHtml(w.dictionary)}</div>
@@ -1111,6 +1115,11 @@ async function toggleDeck(btn) {
             )
             .join("");
 
+        wordsContainer.querySelectorAll(".saved-word-entry").forEach((entry, index) => {
+            const word = words[index];
+            if ("context" in word) attachWordContext(entry, word, deckId, account);
+        });
+
         wordsContainer.querySelectorAll(".deck-remove-btn").forEach((rbtn) => {
             rbtn.addEventListener("click", async () => {
                 const entry = rbtn.closest(".saved-word-entry");
@@ -1118,7 +1127,7 @@ async function toggleDeck(btn) {
                 const term = entry.querySelector(".term").textContent;
                 const name = deckEntry.querySelector(".deck-name").textContent;
                 if (!confirm(
-                    `Remove “${term}” from “${name}”?\n\nIf this is its last deck, the saved word and its review progress will also be deleted.`,
+                    `Remove “${term}” from “${name}”?\n\nIf this is its last deck, the saved word, context and review progress will also be deleted.`,
                 )) return;
 
                 rbtn.disabled = true;
