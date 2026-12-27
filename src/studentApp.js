@@ -4,6 +4,7 @@
 import { createHistory } from "./history.js";
 import { attachWordContext } from "./wordContext.js";
 import { showCompose } from "./compose.js";
+import { startReverseQuiz } from "./reverseQuiz.js";
 import * as wanakana from "wanakana";
 import escapeHtml from "lodash/escape.js";
 import {
@@ -1194,7 +1195,10 @@ function shuffleArray(arr) {
 }
 
 let allQuizDecks = [];
-let quizDeckScores = new Map();
+let reverseSelected = false;
+let standardScores = new Map();
+let reverseScores = new Map();
+let quizDeckScores = standardScores;
 const QUIZ_PAGE_SIZE = 8;
 let quizCurrentPage = 0;
 let lastFilteredQuizDecks = [];
@@ -1205,9 +1209,10 @@ async function renderQuizDeckPicker() {
         '<div class="loading"><div class="spinner"></div></div>';
 
     try {
-        const [decksRes, scoresRes] = await Promise.all([
+        const [decksRes, scoresRes, reverseRes] = await Promise.all([
             authFetch("/yomitan/api/decks"),
             authFetch("/yomitan/api/quiz/scores/latest"),
+            authFetch("/yomitan/api/quiz/reverse/scores/latest"),
             loadAllTags(),
         ]);
         if (!decksRes.ok) {
@@ -1217,14 +1222,10 @@ async function renderQuizDeckPicker() {
         }
         const { decks } = await decksRes.json();
 
-        // Build scores map
-        quizDeckScores = new Map();
-        if (scoresRes.ok) {
-            const { scores } = await scoresRes.json();
-            for (const s of scores) {
-                quizDeckScores.set(s.deck_id, s);
-            }
-        }
+        const standard = scoresRes.ok ? (await scoresRes.json()).scores : [];
+        const reverse = reverseRes.ok ? (await reverseRes.json()).scores : [];
+        standardScores = new Map(standard.map(score => [score.deck_id, score]));
+        reverseScores = new Map(reverse.map(score => [score.deck_id, score]));
 
         if (!decks || decks.length === 0) {
             container.innerHTML =
@@ -1247,12 +1248,39 @@ function renderQuizPickerUI() {
     const container = document.getElementById("quizContent");
     container.innerHTML = `
     <div class="quiz-deck-picker">
+      <div class="quiz-direction" role="group" aria-label="Quiz direction">
+        <button type="button" data-direction="standard">Standard</button>
+        <button type="button" data-direction="reverse">Reverse</button>
+        <span id="quizDirectionHint"></span>
+      </div>
       ${deckFiltersHTML("quiz", allQuizDecks)}
       <div class="quiz-deck-list" id="quizDeckList"></div>
       <div class="deck-pagination" id="quizPagination"></div>
     </div>
   `;
     bindDeckFilters(container);
+
+    const directions = container.querySelectorAll(".quiz-direction button");
+    function selectDirection(reverse) {
+        reverseSelected = reverse;
+        quizDeckScores = reverse ? reverseScores : standardScores;
+        for (const button of directions) {
+            button.setAttribute("aria-pressed", String(reverse === (button.dataset.direction === "reverse")));
+        }
+        document.getElementById("quizDirectionHint").textContent = reverse
+            ? "English → Japanese" : "Japanese → Reading & meaning";
+        container.querySelector('label[for="quizMaxScore"]').textContent = reverse ? "Reverse" : "Reading";
+        document.getElementById("quizMaxScore").setAttribute("aria-label",
+            reverse ? "Maximum reverse score in percent" : "Maximum reading score in percent");
+        document.getElementById("quizDeckList").classList.toggle("reverse-decks", reverse);
+    }
+    selectDirection(reverseSelected);
+    for (const button of directions) {
+        button.onclick = () => {
+            selectDirection(button.dataset.direction === "reverse");
+            applyQuizAllFilters();
+        };
+    }
 
     // Tag filter listeners (include — single-select across real tags + assigner chips)
     container
@@ -1492,10 +1520,8 @@ async function applyQuizAllFilters() {
             filtered = filtered.filter((d) => {
                 const score = quizDeckScores.get(d.id);
                 if (!score) return true; // keep unattempted decks visible
-                const readingPct = Math.round(
-                    (score.reading_score / score.total) * 100,
-                );
-                return readingPct <= maxScore;
+                const correct = reverseSelected ? score.correct : score.reading_score;
+                return Math.round((correct / score.total) * 100) <= maxScore;
             });
         }
 
@@ -1513,11 +1539,14 @@ function quizScoreHTML(label, correct, total) {
 
 async function renderFilteredDecks(decks, resetPage = true) {
     const listContainer = document.getElementById("quizDeckList");
+    if (!listContainer) return;
     const paginationContainer = document.getElementById("quizPagination");
-    const eligible = decks.filter((d) => d.word_count >= 2);
+    const reverse = reverseSelected;
+    const minimum = reverse ? 1 : 2;
+    const eligible = decks.filter((d) => d.word_count >= minimum);
 
     if (eligible.length === 0) {
-        listContainer.innerHTML = `<div class="no-results">${decks.length === 0 ? "No decks match your filters." : "No decks with 2+ words match your filters."}</div>`;
+        listContainer.innerHTML = `<div class="no-results">${decks.length === 0 ? "No decks match your filters." : reverseSelected ? "No decks with words match your filters." : "No decks with 2+ words match your filters."}</div>`;
         if (paginationContainer) paginationContainer.innerHTML = "";
         return;
     }
@@ -1566,15 +1595,19 @@ async function renderFilteredDecks(decks, resetPage = true) {
         }),
     );
 
+    if (!listContainer.isConnected || reverse !== reverseSelected) return;
     listContainer.innerHTML = `
       <div class="quiz-deck-columns">
-        <span>Choose a deck</span><span>Reading</span><span>Meaning</span>
+        <span>Choose a deck</span>${reverseSelected
+            ? "<span>Reverse</span>" : "<span>Reading</span><span>Meaning</span>"}
       </div>` + pageDecks
         .map((d) => {
             const score = quizDeckScores.get(d.id);
             const scoreHtml = score?.total > 0
-                ? quizScoreHTML("Reading", score.reading_score, score.total)
-                    + quizScoreHTML("Meaning", score.meaning_score, score.total)
+                ? reverseSelected
+                    ? quizScoreHTML("Reverse", score.correct, score.total)
+                    : quizScoreHTML("Reading", score.reading_score, score.total)
+                        + quizScoreHTML("Meaning", score.meaning_score, score.total)
                 : '<span class="quiz-deck-no-score">Unattempted</span>';
             const tags = deckTagsMap.get(d.id) || [];
             const owned = d.owned === undefined ? true : !!d.owned;
@@ -1589,7 +1622,7 @@ async function renderFilteredDecks(decks, resetPage = true) {
       <button class="quiz-deck-btn" data-deck-id="${d.id}">
         <span class="quiz-deck-info">
           <span class="quiz-deck-name">${escapeHtml(d.name)}</span>
-          <span class="quiz-deck-count">${d.word_count} words</span>
+          <span class="quiz-deck-count">${wordCount(d.word_count)}</span>
           ${tagsHtml}
         </span>
         ${scoreHtml}
@@ -1605,6 +1638,9 @@ async function renderFilteredDecks(decks, resetPage = true) {
 
 async function startQuiz(deckId) {
     const container = document.getElementById("quizContent");
+    if (reverseSelected) {
+        return startReverseQuiz(container, deckId, renderQuizDeckPicker, shuffleArray);
+    }
     container.innerHTML =
         '<div class="loading"><div class="spinner"></div></div>';
 
@@ -1714,7 +1750,7 @@ function checkReading() {
     }
 
     // Show meaning step
-    setTimeout(() => showMeaningStep(), 600);
+    setTimeout(() => { if (feedback.isConnected) showMeaningStep(); }, 600);
 }
 
 function showMeaningStep() {

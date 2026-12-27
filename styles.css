@@ -3556,3 +3556,55 @@ body:has(#viewCompose:not(.hidden)) #historySidebar { display: none; }
 @media (max-width: 410px) {
     .view-tab { font-size: 13px; flex: 1 1 auto; }
 }
+
+/* Quiz direction */
+.quiz-direction {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 14px;
+}
+
+.quiz-direction button {
+    background: none;
+    border: 0;
+    padding: 8px 12px;
+    border-radius: 7px;
+    color: #b4b4ba;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.quiz-direction button:hover { color: #fff; }
+.quiz-direction button[aria-pressed="true"] { color: #ff8aab; background: #ed426724; }
+#quizDirectionHint { margin-left: auto; color: #aaaab4; font-size: 13px; }
+
+.reverse-decks .quiz-deck-columns,
+.reverse-decks .quiz-deck-btn { grid-template-columns: minmax(0, 1fr) 105px; }
+.reverse-decks .quiz-deck-no-score { grid-column: 2; }
+
+.reverse-quiz { overflow-wrap: anywhere; }
+.reverse-quiz .quiz-term { font-size: 1.45rem; line-height: 1.4; outline: none; }
+.reverse-quiz .quiz-opt-text { font-size: 1.15rem; }
+.reverse-quiz .quiz-next-btn { margin-left: auto; }
+.reverse-quiz .review-summary { text-align: left; }
+.reverse-note { color: #aaaab4; font-size: 0.85rem; }
+.reverse-note button { background: none; border: none; color: #ff8aab; cursor: pointer; }
+.reverse-breakdown > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 5px 16px;
+    text-align: left;
+    color: #eeeef2;
+    font-size: 0.95rem;
+    border-bottom: 1px solid #29292e;
+    padding: 12px 0;
+}
+@media (max-width: 420px) {
+    .quiz-direction button { padding-inline: 8px; }
+    #quizDirectionHint { font-size: 12px; }
+}

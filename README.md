@@ -9,7 +9,7 @@ build framework, just vanilla JS bundled with esbuild.
 ## What it does
 
 - Look up Japanese words and sentences, with morpheme breakdown
-- Save words into decks, tag them, and quiz yourself on reading + meaning
+- Save words into decks, tag them, and quiz yourself in either direction
 - Add a private sentence or personal notes to a saved word in Search or Decks
 - Check a Japanese sentence against its intended English meaning in Compose
 - Paste a screenshot from your clipboard and the OCR service reads it,
@@ -31,6 +31,13 @@ Sentence and Notes are both optional. Use **Edit context** to change them.
 Empty both fields and choose **Clear context** to remove them. Context syncs
 across devices and decks containing the same saved word. Other people who
 can see the deck cannot read your context.
+
+In Quiz, select **Standard** for reading and meaning or **Reverse** to
+see an English meaning and choose the Japanese word. Click a choice or
+press 1–4, then Enter to advance. Reverse reveals the reading after you
+answer. Wrong choices come from outside that deck, so a single saved
+word with an English meaning can be practised too. Each direction keeps
+its own latest score and filters. Reverse does not change the Review schedule.
 
 In Compose, enter both sentences and choose Auto, Casual, Polite or Formal.
 Auto keeps your original tone where possible. **Check sentence** sends both
