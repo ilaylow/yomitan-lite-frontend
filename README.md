@@ -32,6 +32,12 @@ Empty both fields and choose **Clear context** to remove them. Context syncs
 across devices and decks containing the same saved word. Other people who
 can see the deck cannot read your context.
 
+In Decks, choose **Cards** beside a deck to browse its words in deck order.
+Tap a card or press Space to flip it. The back shows the reading, meanings
+and any saved sentence or notes. Swipe left or right or use the arrow keys
+to move between words. The last card loops back to the first. Escape
+closes the cards. This is ungraded and leaves quiz scores and Review alone.
+
 In Quiz, select **Standard** for reading and meaning or **Reverse** to
 see an English meaning and choose the Japanese word. Click a choice or
 press 1–4, then Enter to advance. Reverse reveals the reading after you

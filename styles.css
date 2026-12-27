@@ -849,7 +849,7 @@ body:has(#studentApp:not(.hidden)) {
 
 .deck-actions {
     display: flex;
-    flex: 0 0 64px;
+    flex: 0 0 136px;
     gap: 4px;
 }
 
@@ -1358,7 +1358,7 @@ body:has(#studentApp:not(.hidden)) {
 @media (max-width: 560px) {
     .deck-header {
         display: grid;
-        grid-template-columns: 28px minmax(0, 1fr) auto 64px;
+        grid-template-columns: 28px minmax(0, 1fr) auto 136px;
         gap: 0 2px;
         padding: 5px 0 8px;
     }
@@ -3607,4 +3607,205 @@ body:has(#viewCompose:not(.hidden)) #historySidebar { display: none; }
 @media (max-width: 420px) {
     .quiz-direction button { padding-inline: 8px; }
     #quizDirectionHint { font-size: 12px; }
+}
+
+/* Deck flashcards */
+.deck-actions .deck-cards-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 68px;
+    font-size: 13px;
+    color: #dcc2ca;
+}
+.deck-cards-btn svg { margin: 0; }
+.deck-cards-btn:disabled { visibility: hidden; }
+
+@media (max-width: 385px) {
+    .deck-header { grid-template-columns: 26px minmax(0, 1fr) auto 98px; }
+    .deck-actions .deck-cards-btn { width: 30px; }
+    .deck-cards-btn span { display: none; }
+}
+
+html:has(.flashcards[open]) { overflow: hidden; }
+.flashcards {
+    margin: auto;
+    width: min(480px, 100% - 36px);
+    max-height: 96dvh;
+    overflow: visible;
+    border: none;
+    color: #efeff2;
+    background: transparent;
+}
+.flashcards::backdrop {
+    background: rgb(8 8 11 / 87%);
+    backdrop-filter: blur(6px);
+}
+.flashcards header,
+.flashcards footer:not([hidden]) {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.flashcards header { margin-bottom: 12px; }
+.flashcards header strong {
+    font-size: 15px;
+    font-weight: 550;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.card-count {
+    margin-left: auto;
+    white-space: nowrap;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    color: #b4b4be;
+}
+.flashcards button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+.flashcards button:focus-visible {
+    outline: 2px solid #ff8098;
+    outline-offset: 3px;
+}
+.flashcards .card-close,
+.flashcards footer button {
+    min-width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 24px;
+    color: #d2d2db;
+}
+.flashcards .card-close { margin-right: -10px; }
+.flashcards footer {
+    justify-content: center;
+    margin-top: 24px;
+}
+.flashcards footer .card-flip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 116px;
+    color: #f1eff1;
+    font-size: 15px;
+    border-radius: 24px;
+    background: #28282e;
+}
+.card-flip svg {
+    width: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.flashcards footer button:disabled { opacity: 0.3; cursor: default; }
+@media (hover: hover) {
+    .flashcards header button:hover,
+    .flashcards footer button:enabled:hover { background: #37373e; color: #ff8098; }
+}
+
+.card-stage {
+    display: grid;
+    place-items: center;
+    position: relative;
+    height: clamp(120px, 96dvh - 132px, 354px);
+    perspective: 1100px;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.card-stage::before {
+    content: "";
+    position: absolute;
+    inset: 10px 9px -7px;
+    background: #2b292f;
+    border: 1px solid #403e45;
+    border-radius: 16px;
+    z-index: -1;
+}
+.flashcards .study-card {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    transform-style: preserve-3d;
+    transition: transform 420ms cubic-bezier(.22,.65,.23,1);
+    -webkit-tap-highlight-color: transparent;
+}
+.flashcards .study-card:focus-visible {
+    outline: 1px solid #b88f9a;
+    outline-offset: 0;
+}
+.study-card.flipped { transform: rotateY(180deg); }
+.card-face {
+    touch-action: pan-y pinch-zoom;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    scrollbar-color: #686670 transparent;
+    padding: 24px;
+    border: 1px solid #403940;
+    border-radius: inherit;
+    background: linear-gradient(145deg, #302128, #1c1c21 66%);
+    backface-visibility: hidden;
+}
+.card-face::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: #ed5273;
+    transform-origin: left;
+    transform: scaleX(var(--progress));
+}
+.card-front {
+    justify-content: safe center;
+    font-size: clamp(34px, 12vw, 60px);
+    font-weight: 550;
+    line-height: 1.35;
+    letter-spacing: .035em;
+}
+.card-back {
+    transform: rotateY(180deg);
+    background: linear-gradient(145deg, #272531, #1c1c21 70%);
+}
+.card-answer {
+    margin-block: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    line-height: 1.5;
+}
+.card-term { font-size: 28px; font-weight: 600; }
+.card-reading { color: #ff88a0; font-size: 18px; }
+.card-meaning { margin-top: 8px; font-size: 19px; }
+.card-sentence, .card-notes {
+    text-align: left;
+    white-space: pre-wrap;
+    line-height: 1.65;
+}
+.card-sentence, .card-meaning + .card-notes {
+    border-top: 1px solid #ffffff20;
+    margin-top: 13px;
+    padding-top: 15px;
+}
+.card-notes { color: #bcbac5; font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .flashcards .study-card { transition: none; }
 }

@@ -2,6 +2,7 @@
 // and the clipboard-watching auto-search (text + image OCR).
 
 import { createHistory } from "./history.js";
+import { openFlashcards } from "./flashcards.js";
 import { attachWordContext } from "./wordContext.js";
 import { showCompose } from "./compose.js";
 import { startReverseQuiz } from "./reverseQuiz.js";
@@ -711,7 +712,14 @@ async function renderFilteredDeckEntries(decks, resetPage = true) {
             ${addTagBtn}
           </div>
           <span class="deck-count">${d.word_count} word${d.word_count !== 1 ? "s" : ""}</span>
-          <div class="deck-actions">${ownerOnlyButtons}</div>
+          <div class="deck-actions">
+            <button class="deck-cards-btn" title="Flashcards" aria-label="Flashcards for ${escapeHtml(d.name)}"
+              aria-haspopup="dialog" ${d.word_count ? "" : "disabled"}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="14" height="16" rx="2"/><path d="M4 17 2 5a2 2 0 0 1 1.7-2.3L15 1"/></svg>
+              <span>Cards</span>
+            </button>
+            ${ownerOnlyButtons}
+          </div>
         </div>
         <div class="deck-words" id="deckWords-${d.id}"></div>
       </div>
@@ -721,6 +729,12 @@ async function renderFilteredDeckEntries(decks, resetPage = true) {
 
     listContainer.querySelectorAll(".deck-toggle-btn").forEach((btn) => {
         btn.addEventListener("click", () => toggleDeck(btn));
+    });
+    listContainer.querySelectorAll(".deck-cards-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const entry = btn.closest(".deck-entry");
+            openFlashcards(entry.dataset.deckId, entry.querySelector(".deck-name").textContent);
+        });
     });
     listContainer.querySelectorAll(".deck-delete-btn").forEach((btn) => {
         btn.addEventListener("click", () => deleteDeck(btn.dataset.deckId));
@@ -1152,6 +1166,7 @@ async function toggleDeck(btn) {
                 const remaining = Math.max(0, (deck?.word_count ?? words.length) - 1);
                 if (deck) deck.word_count = remaining;
                 deckEntry.querySelector(".deck-count").textContent = wordCount(remaining);
+                deckEntry.querySelector(".deck-cards-btn").disabled = !remaining;
                 deckEntry.querySelector(".deck-header").style.setProperty("--words", remaining);
                 updateDeckScale();
                 if (!remaining && wordsContainer.classList.contains("open")) {
@@ -2175,7 +2190,8 @@ async function checkClipboard() {
 }
 
 function clipboardSearchPaused() {
-    return !document.getElementById("viewCompose").classList.contains("hidden") ||
+    return !!document.querySelector(".flashcards[open]") ||
+        !document.getElementById("viewCompose").classList.contains("hidden") ||
         !!resultsContainer.querySelector(".context-editor");
 }
 
