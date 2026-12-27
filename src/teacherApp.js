@@ -893,6 +893,7 @@ async function renderTeacherAddWord() {
       return;
     }
 
+    teacherState.studentScoresMap = null;
     teacherState.addedThisSession.unshift({ term, reading, glossary, custom: isCustom });
     renderRunningList();
 

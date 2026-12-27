@@ -1180,6 +1180,7 @@ let quizCardShownAt = 0;
 let quizWordResults = [];
 let quizReadingInput = null;
 let currentQuizDeckId = null;
+let currentQuizRevision;
 let selectedQuizTagFilter = null;
 let excludedQuizTagFilters = new Set();
 let selectedQuizAssignerFilter = null;
@@ -1651,7 +1652,7 @@ async function startQuiz(deckId) {
                 '<div class="error">Failed to load words</div>';
             return;
         }
-        const { words } = await res.json();
+        const { words, revision } = await res.json();
 
         if (words.length < 2) {
             container.innerHTML =
@@ -1660,6 +1661,7 @@ async function startQuiz(deckId) {
         }
 
         currentQuizDeckId = deckId;
+        currentQuizRevision = revision;
         quizWords = shuffleArray(words);
         quizIndex = 0;
         quizScore = { reading: 0, meaning: 0, total: quizWords.length };
@@ -1860,20 +1862,27 @@ async function renderQuizResults() {
 
     // Save score to backend — only for deck mode. Review mode already
     // updates SRS state per-answer, no batched POST needed.
+    let saveWarning = "";
     if (currentQuizDeckId && quizMode === "deck") {
         try {
-            await authFetch("/yomitan/api/quiz/scores", {
+            const res = await authFetch("/yomitan/api/quiz/scores", {
                 method: "POST",
                 body: JSON.stringify({
                     deckId: currentQuizDeckId,
+                    revision: currentQuizRevision,
                     readingScore: quizScore.reading,
                     meaningScore: quizScore.meaning,
                     total: quizScore.total,
                     wordResults: quizWordResults,
                 }),
             });
+            if (res.status === 409) {
+                saveWarning = "The deck changed during the quiz. This score was not saved.";
+            } else if (!res.ok) {
+                saveWarning = "Couldn’t save this score.";
+            }
         } catch {
-            /* ignore */
+            saveWarning = "Couldn’t save this score.";
         }
     }
 
@@ -1931,6 +1940,7 @@ async function renderQuizResults() {
     container.innerHTML = `
     <div class="${isReview ? "review-results" : "quiz-results"}">
       ${summary}
+      ${saveWarning ? `<p class="reverse-note" role="status">${saveWarning}</p>` : ""}
       <div class="quiz-breakdown">
         <h3 class="quiz-breakdown-title">Word breakdown</h3>
         ${breakdownRows}

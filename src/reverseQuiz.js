@@ -12,6 +12,7 @@ export async function startReverseQuiz(container, deckId, back, shuffle) {
 
     let words;
     let skipped;
+    let revision;
     const answers = [];
     try {
         const res = await authFetch(url);
@@ -22,6 +23,7 @@ export async function startReverseQuiz(container, deckId, back, shuffle) {
         const data = await res.json();
         words = shuffle(data.words);
         skipped = data.skipped;
+        revision = data.revision;
         if (host.isConnected) question();
     } catch {
         unavailable("Couldn’t load this reverse quiz.");
@@ -125,7 +127,7 @@ export async function startReverseQuiz(container, deckId, back, shuffle) {
             goBack.disabled = true;
             status.textContent = "Saving score…";
             try {
-                const res = await authFetch(url, { method: "PUT", body: JSON.stringify({ answers }) });
+                const res = await authFetch(url, { method: "PUT", body: JSON.stringify({ answers, revision }) });
                 if (res.status === 400 || res.status === 409 || res.status === 404) {
                     status.textContent = "The deck changed during the quiz. This score was not saved.";
                     return;
