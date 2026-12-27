@@ -724,7 +724,15 @@ body:has(#studentApp:not(.hidden)) {
 
 /* ── Save word button ──────────────────────────────────────────────────────── */
 
+.entry-header:has(.save-word-btn) {
+    position: relative;
+    padding-right: 2rem;
+}
+
 .save-word-btn {
+    position: absolute;
+    top: 0.25rem;
+    right: 0;
     background: none;
     border: none;
     font-size: 1.4rem;
@@ -735,7 +743,6 @@ body:has(#studentApp:not(.hidden)) {
     transition:
         color 0.2s ease,
         transform 0.1s ease;
-    margin-left: auto;
 }
 
 .save-word-btn:hover {
@@ -1691,9 +1698,40 @@ body:has(#studentApp:not(.hidden)) {
 
 .entry-decks {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 0.4rem;
     margin-bottom: 0.5rem;
+}
+
+.search-context {
+    overflow-wrap: anywhere;
+}
+
+.search-context .word-context:not(:empty) {
+    margin: 0.5rem 0 1rem;
+}
+
+.search-context .context-toggle {
+    color: #ff8aab;
+}
+
+.search-context .context-toggle:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+    .results .entry {
+        padding: 1rem;
+    }
+
+    .entry-header {
+        gap: 0.5rem;
+    }
+
+    .entry-header .term {
+        font-size: 1.7rem;
+    }
 }
 
 .deck-tag {

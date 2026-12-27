@@ -105,6 +105,7 @@ export async function loadSavedWords() {
         if (!res.ok) return;
         const { words } = await res.json();
         savedTerms = new Set(words.map((w) => w.term));
+        updateSaveButtons();
         return words;
     } catch {
         return [];
@@ -1154,7 +1155,6 @@ async function toggleDeck(btn) {
                     wordsContainer.innerHTML = '<div class="no-results">No words in this deck</div>';
                 }
                 await loadSavedWords();
-                updateSaveButtons();
             });
         });
     } catch {
@@ -2093,6 +2093,7 @@ async function checkClipboard() {
                 const imageHash = `${blob.size}-${blob.type}`;
                 if (imageHash !== lastImageHash) {
                     lastImageHash = imageHash;
+                    if (resultsContainer.querySelector(".context-editor")) return;
                     await handleClipboardImage(blob);
                 }
                 return;
@@ -2107,6 +2108,8 @@ async function checkClipboard() {
                     text.length <= MAX_CLIPBOARD_LENGTH
                 ) {
                     lastClipboardContent = text;
+                    // Copying a sentence to paste into the editor must not replace the result.
+                    if (resultsContainer.querySelector(".context-editor")) return;
                     searchInput.value = text;
                     searchInput.dispatchEvent(new Event("input"));
                     handleSearch();
@@ -2197,14 +2200,63 @@ async function handleSearch(overrideQuery) {
     }
 }
 
+async function loadSearchContext(term, targets) {
+    const account = getStoredEmail();
+    try {
+        const res = await authFetch(`/yomitan/api/words/${encodeURIComponent(term)}/decks?context=1`);
+        if (!res.ok) throw new Error("Could not load word");
+        const { decks, word } = await res.json();
+        if (account !== getStoredEmail() || !targets.some((target) => target.isConnected)) return;
+        if (word === null) {
+            savedTerms.delete(term);
+            updateSaveButtons();
+            return;
+        }
+        for (const target of targets) {
+            if (!target.isConnected) continue;
+            target.innerHTML = `<div class="entry-decks">${decks
+                .map((deck) => `<span class="deck-tag">${escapeHtml(deck.name)}</span>`)
+                .join("")}</div>`;
+            attachWordContext(target, word, null, account);
+        }
+    } catch {
+        for (const target of targets) {
+            const retry = document.createElement("button");
+            retry.className = "context-toggle";
+            retry.textContent = "Retry loading context";
+            retry.onclick = () => {
+                target.replaceChildren();
+                loadSearchContext(term, [target]);
+            };
+            target.replaceChildren(retry);
+        }
+    }
+}
+
 function updateSaveButtons() {
-    document.querySelectorAll(".save-word-btn").forEach((btn) => {
+    const pending = new Map();
+    resultsContainer.querySelectorAll(".save-word-btn").forEach((btn) => {
         const term = btn.dataset.term;
         const saved = savedTerms.has(term);
         btn.classList.toggle("saved", saved);
         btn.title = saved ? "Remove from saved words" : "Save word";
+        btn.setAttribute("aria-label", saved ? `Remove ${term} from saved words` : `Save ${term}`);
         btn.textContent = saved ? "★" : "☆";
+        const header = btn.closest(".entry-header");
+        const existing = header.parentElement.querySelector(".search-context");
+        if (!saved) {
+            existing?.remove();
+            return;
+        }
+        if (existing) return;
+        const target = document.createElement("div");
+        target.className = "search-context";
+        header.after(target);
+        if (!pending.has(term)) pending.set(term, []);
+        pending.get(term).push(target);
     });
+    // Several dictionary entries can share the same saved term.
+    for (const [term, targets] of pending) loadSearchContext(term, targets);
 }
 
 export async function renderResults(results) {
@@ -2216,33 +2268,10 @@ export async function renderResults(results) {
 
     const loggedIn = isLoggedIn();
 
-    // Fetch deck membership for each saved term
-    const deckMap = new Map();
-    if (loggedIn) {
-        const uniqueTerms = [...new Set(results.map((e) => e.term))];
-        await Promise.all(
-            uniqueTerms
-                .filter((t) => savedTerms.has(t))
-                .map(async (term) => {
-                    try {
-                        const res = await authFetch(
-                            `/yomitan/api/words/${encodeURIComponent(term)}/decks`,
-                        );
-                        if (res.ok) {
-                            const { decks } = await res.json();
-                            deckMap.set(term, decks);
-                        }
-                    } catch {
-                        /* ignore */
-                    }
-                }),
-        );
-    }
-
     resultsContainer.innerHTML = results
         .map(
             (entry, index) => `
-        <div class="entry" data-term="${entry.term}" data-index="${index}">
+        <div class="entry" data-term="${escapeHtml(entry.term)}" data-index="${index}">
           <div class="entry-header">
             <span class="term">${entry.term}</span>
             <span class="reading">${entry.reading}</span>
@@ -2250,9 +2279,9 @@ export async function renderResults(results) {
             ${
                 loggedIn
                     ? `<button class="save-word-btn ${savedTerms.has(entry.term) ? "saved" : ""}"
-                     data-term="${entry.term}"
-                     data-reading="${entry.reading}"
-                     data-dictionary="${entry.dictionary}"
+                     data-term="${escapeHtml(entry.term)}"
+                     data-reading="${escapeHtml(entry.reading)}"
+                     data-dictionary="${escapeHtml(entry.dictionary)}"
                      data-index="${index}"
                      title="${savedTerms.has(entry.term) ? "Remove from saved words" : "Save word"}">
                      ${savedTerms.has(entry.term) ? "★" : "☆"}
@@ -2260,16 +2289,6 @@ export async function renderResults(results) {
                     : ""
             }
           </div>
-          ${
-              deckMap.has(entry.term) && deckMap.get(entry.term).length > 0
-                  ? `<div class="entry-decks">
-                  ${deckMap
-                      .get(entry.term)
-                      .map((d) => `<span class="deck-tag">${d.name}</span>`)
-                      .join("")}
-                </div>`
-                  : ""
-          }
           <div class="dictionary">${entry.dictionary}</div>
           <div class="senses">
             ${entry.senses
@@ -2315,7 +2334,8 @@ export async function renderResults(results) {
 
     // Save word buttons
     if (loggedIn) {
-        document.querySelectorAll(".save-word-btn").forEach((btn) => {
+        updateSaveButtons();
+        resultsContainer.querySelectorAll(".save-word-btn").forEach((btn) => {
             btn.addEventListener("click", async () => {
                 const { term, reading, dictionary, index } = btn.dataset;
                 const entry = results[Number(index)];

@@ -1,14 +1,17 @@
 import { authFetch, getStoredEmail } from "./auth.js";
 
 export function attachWordContext(entry, word, deckId, account) {
-    const header = entry.querySelector(".saved-word-header");
+    const header = entry.querySelector(".saved-word-header, .entry-decks");
+    const path = deckId == null ? "/yomitan/api/words" : `/yomitan/api/decks/${deckId}/words`;
     const toggle = document.createElement("button");
     toggle.className = "context-toggle";
     toggle.type = "button";
     header.insertBefore(toggle, header.querySelector(".deck-remove-btn"));
     const panel = document.createElement("div");
     panel.className = "word-context";
+    panel.dataset.wordId = word.id;
     entry.append(panel);
+    const panels = () => document.querySelectorAll(`.word-context[data-word-id="${word.id}"]`);
 
     function render(context) {
         word.context = context;
@@ -26,19 +29,20 @@ export function attachWordContext(entry, word, deckId, account) {
         }
     }
     render(word.context);
-    entry.addEventListener("contextsaved", (event) => render(event.detail));
+    panel.addEventListener("contextsaved", (event) => render(event.detail));
 
     toggle.addEventListener("click", () => {
-        // Several open decks can contain the same word. Keep a single draft.
-        const rows = () => document.querySelectorAll(
-            `.deck-words .saved-word-entry[data-id="${word.id}"]`,
-        );
-        for (const row of rows()) {
-            const draft = row.querySelector(".context-editor");
-            if (draft) {
+        // Keep one draft, including when moving between Search and Decks.
+        let initial = word.context;
+        for (const other of panels()) {
+            const draft = other.querySelector(".context-editor");
+            if (!draft) continue;
+            if (draft.getClientRects().length || draft.elements.sentence.disabled) {
                 draft.querySelector("textarea").focus();
                 return;
             }
+            initial = { sentence: draft.elements.sentence.value, notes: draft.elements.notes.value };
+            draft.querySelector(".context-cancel").click();
         }
         toggle.setAttribute("aria-expanded", "true");
         panel.innerHTML = `
@@ -61,8 +65,8 @@ export function attachWordContext(entry, word, deckId, account) {
         const save = form.querySelector(".context-save");
         const cancel = form.querySelector(".context-cancel");
         const error = form.querySelector('[role="alert"]');
-        sentence.value = word.context?.sentence || "";
-        notes.value = word.context?.notes || "";
+        sentence.value = initial?.sentence || "";
+        notes.value = initial?.notes || "";
         sentence.focus();
 
         function updateAction() {
@@ -88,7 +92,7 @@ export function attachWordContext(entry, word, deckId, account) {
             event.preventDefault();
             if (save.disabled) return;
             if (getStoredEmail() !== account) {
-                error.textContent = "Account changed. Reopen Decks before saving.";
+                error.textContent = "Account changed. Reload the page before saving.";
                 return;
             }
             const body = JSON.stringify({ sentence: sentence.value, notes: notes.value });
@@ -96,13 +100,13 @@ export function attachWordContext(entry, word, deckId, account) {
             for (const field of form.elements) field.disabled = true;
             save.textContent = "Saving…";
             try {
-                const res = await authFetch(`/yomitan/api/decks/${deckId}/words/${word.id}/context`, {
+                const res = await authFetch(`${path}/${word.id}/context`, {
                     method: "PUT", body,
                 });
                 if (!res.ok) throw new Error("Save failed");
                 const { context } = await res.json();
-                for (const row of rows()) {
-                    row.dispatchEvent(new CustomEvent("contextsaved", { detail: context }));
+                for (const other of panels()) {
+                    other.dispatchEvent(new CustomEvent("contextsaved", { detail: context }));
                 }
                 toggle.focus({ preventScroll: true });
             } catch {
