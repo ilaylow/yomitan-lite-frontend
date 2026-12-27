@@ -3425,3 +3425,134 @@ body:has(#studentApp:not(.hidden)) {
         grid-column: 1 / -1;
     }
 }
+
+/* Compose */
+body:has(#viewCompose:not(.hidden)) #historySidebar { display: none; }
+
+#viewCompose {
+    text-align: left;
+    color: #eeeef2;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#viewCompose button {
+    border: none;
+    background: none;
+    color: #c1c1ca;
+    font: inherit;
+    cursor: pointer;
+}
+
+#viewCompose button:hover { color: #ff8aab; }
+#viewCompose button:disabled { opacity: 0.65; cursor: wait; }
+#viewCompose :focus-visible { outline: 2px solid #ff7893; outline-offset: 2px; }
+#viewCompose [hidden] { display: none; }
+#composeForm fieldset { border: 0; min-width: 0; }
+#composeForm fieldset > label { font-weight: 500; }
+
+#composeForm textarea {
+    display: block;
+    width: 100%;
+    min-height: 72px;
+    margin: 6px 0 16px;
+    padding: 11px 14px;
+    resize: vertical;
+    font: inherit;
+    font-size: 1rem;
+    color: #fafafa;
+    background: #202023;
+    border: 1px solid #39393d;
+    border-radius: 10px;
+}
+
+#composeForm textarea:focus { border-color: #ed4267; outline: none; }
+#composeForm textarea::placeholder { color: #909098; }
+#composeForm #composeJapanese { font-size: 1.15rem; }
+.compose-controls, .compose-tone, .compose-bar, .compose-row, #composeResult li div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.compose-controls, .compose-bar, #composeResult li div { flex-wrap: wrap; }
+.compose-controls { justify-content: space-between; }
+.compose-tone { font-size: 0.83rem; color: #acacb7; gap: 2px; }
+.compose-tone span { margin-right: 6px; }
+.compose-tone label {
+    position: relative;
+    cursor: pointer;
+    padding: 7px 10px;
+    border-radius: 6px;
+}
+.compose-tone input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.compose-tone label:hover { color: white; }
+.compose-tone label:has(:checked) { background: #ed426724; color: #ff8aab; }
+.compose-tone label:has(:focus-visible) { outline: 2px solid #ff7893; }
+#viewCompose .compose-primary {
+    padding: 9px 16px;
+    color: #190e13;
+    background: #ff7893;
+    font-weight: 600;
+    border-radius: 8px;
+}
+#viewCompose .compose-primary:hover { color: #190e13; background: #ff92a8; }
+.compose-hint, #composeStatus, #composeError {
+    margin-top: 10px;
+    color: #a5a5af;
+    font-size: 0.81rem;
+}
+#composeError { color: #ff96a8; }
+#composeError:empty, #composeStatus:empty { display: none; }
+
+#viewCompose #composeResult { outline: none; scroll-margin-top: 65px; }
+#viewCompose h2 { font-size: 1rem; font-weight: 600; margin-right: auto; }
+#viewCompose h3 { font-size: 0.8rem; color: #b5b5bf; font-weight: 500; margin-bottom: 4px; }
+.compose-bar { margin-bottom: 16px; }
+#viewCompose .compose-bar button, #viewCompose #composeMore { color: #ff8aab; padding: 5px 0; }
+.compose-original, .compose-natural { margin: 14px 0; color: #c8c8d0; }
+.compose-natural { background: #1b1b20; border-radius: 10px; padding: 14px 16px; }
+#composeResult [lang="ja"] { font-size: 1.15rem; color: #fff; white-space: pre-wrap; line-height: 1.85; }
+#composeResult .compose-reading { font-size: 0.88rem; color: #bfbfc9; margin-bottom: 3px; }
+.change-grammar { --ink: #ff8b8b; }
+.change-meaning { --ink: #ffbc74; }
+.change-naturalness { --ink: #88c3ff; }
+.compose-correct { color: #8edcb2; }
+#composeResult mark {
+    background: transparent;
+    color: var(--ink);
+    border-bottom: 1px solid currentColor;
+}
+#composeResult ol { list-style: none; }
+#composeResult li { border-bottom: 1px solid #2c2c32; padding: 12px 0; }
+#composeResult li:last-child { border-bottom: 0; }
+#composeResult li strong { font-size: 1.02rem; font-weight: 500; }
+#composeResult li strong span { color: #9999a4; padding: 0 3px; }
+#composeResult li div > span { font-size: 0.8rem; color: var(--ink); }
+#composeResult li p { margin-top: 3px; color: #c2c2cc; }
+.compose-history { margin-top: 26px; border-top: 1px solid #303034; padding-top: 18px; }
+.compose-history h2 { margin-bottom: 4px; }
+.compose-row { border-bottom: 1px solid #29292e; }
+#viewCompose .compose-open {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    padding: 11px 0;
+    color: #ededf2;
+}
+.compose-open span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1rem; }
+.compose-open small { color: #aaaab4; }
+#viewCompose .compose-delete { font-size: 1.2rem; color: #aaaab4; padding: 6px 10px; }
+#viewCompose .compose-delete:hover { color: #ff8aab; }
+#viewCompose #composeMore { margin-top: 10px; }
+
+@media (max-width: 540px) {
+    .compose-tone { width: 100%; justify-content: space-between; }
+    .compose-tone label { padding-inline: 6px; }
+    #viewCompose .compose-primary { width: 100%; }
+    .compose-bar h2 { flex-basis: 100%; }
+    .compose-bar { gap: 4px 16px; margin-bottom: 10px; }
+}
+@media (max-width: 410px) {
+    .view-tab { font-size: 13px; flex: 1 1 auto; }
+}

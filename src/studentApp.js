@@ -3,6 +3,7 @@
 
 import { createHistory } from "./history.js";
 import { attachWordContext } from "./wordContext.js";
+import { showCompose } from "./compose.js";
 import * as wanakana from "wanakana";
 import escapeHtml from "lodash/escape.js";
 import {
@@ -43,6 +44,7 @@ export function enterStudentMode() {
     // sits in the same corner. The page h1 already serves the title role here.
     document.getElementById("homeLink")?.classList.add("hidden");
     searchHistory.refresh();
+    if (!document.getElementById("viewCompose").classList.contains("hidden")) showCompose();
     if (isLoggedIn()) loadMyTeacher();
 }
 
@@ -2029,12 +2031,17 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
         document
             .getElementById("viewDecks")
             .classList.toggle("hidden", view !== "decks");
+        document
+            .getElementById("viewCompose")
+            .classList.toggle("hidden", view !== "compose");
         // Quiz and Review tabs both render into viewQuiz — the start screen differs by mode.
         document
             .getElementById("viewQuiz")
             .classList.toggle("hidden", view !== "quiz" && view !== "review");
 
-        if (view === "decks") {
+        if (view === "compose") {
+            showCompose();
+        } else if (view === "decks") {
             await renderDecksView();
         } else if (view === "quiz") {
             quizMode = "deck";
@@ -2093,7 +2100,7 @@ async function checkClipboard() {
                 const imageHash = `${blob.size}-${blob.type}`;
                 if (imageHash !== lastImageHash) {
                     lastImageHash = imageHash;
-                    if (resultsContainer.querySelector(".context-editor")) return;
+                    if (clipboardSearchPaused()) return;
                     await handleClipboardImage(blob);
                 }
                 return;
@@ -2109,7 +2116,7 @@ async function checkClipboard() {
                 ) {
                     lastClipboardContent = text;
                     // Copying a sentence to paste into the editor must not replace the result.
-                    if (resultsContainer.querySelector(".context-editor")) return;
+                    if (clipboardSearchPaused()) return;
                     searchInput.value = text;
                     searchInput.dispatchEvent(new Event("input"));
                     handleSearch();
@@ -2119,6 +2126,11 @@ async function checkClipboard() {
     } catch {
         // Clipboard access denied or unavailable
     }
+}
+
+function clipboardSearchPaused() {
+    return !document.getElementById("viewCompose").classList.contains("hidden") ||
+        !!resultsContainer.querySelector(".context-editor");
 }
 
 async function handleClipboardImage(blob) {

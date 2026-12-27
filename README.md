@@ -11,6 +11,7 @@ build framework, just vanilla JS bundled with esbuild.
 - Look up Japanese words and sentences, with morpheme breakdown
 - Save words into decks, tag them, and quiz yourself on reading + meaning
 - Add a private sentence or personal notes to a saved word in Search or Decks
+- Check a Japanese sentence against its intended English meaning in Compose
 - Paste a screenshot from your clipboard and the OCR service reads it,
   then the dictionary opens on the recognised text
 - Teachers can add students, assign decks, and see per-word quiz results
@@ -30,6 +31,14 @@ Sentence and Notes are both optional. Use **Edit context** to change them.
 Empty both fields and choose **Clear context** to remove them. Context syncs
 across devices and decks containing the same saved word. Other people who
 can see the deck cannot read your context.
+
+In Compose, enter both sentences and choose Auto, Casual, Polite or Formal.
+Auto keeps your original tone where possible. **Check sentence** sends both
+fields and the tone to OpenAI through the API. The result highlights grammar,
+meaning and naturalness changes. **Edit** lets you revise and check again.
+Each successful check is saved privately. Open a previous check to read it
+without another AI request or use × to delete it. Clipboard auto-search
+pauses while Compose is open.
 
 ## Running it locally
 

@@ -106,6 +106,7 @@
                 <button class="view-tab" id="tabDecks" data-view="decks">Decks</button>
                 <button class="view-tab" id="tabQuiz" data-view="quiz">Quiz</button>
                 <button class="view-tab" id="tabReview" data-view="review">Review</button>
+                <button class="view-tab" id="tabCompose" data-view="compose">Compose</button>
             </div>
 
             <!-- Search view -->
@@ -149,6 +150,36 @@
             <!-- Quiz / Review view — both share quizContent; the start screen differs by mode -->
             <div id="viewQuiz" class="hidden">
                 <div id="quizContent" class="quiz-content"></div>
+            </div>
+
+            <div id="viewCompose" class="hidden">
+                <form id="composeForm">
+                    <fieldset>
+                        <label for="composeJapanese">Your Japanese sentence</label>
+                        <textarea id="composeJapanese" name="japanese" lang="ja" rows="2" maxlength="300" required placeholder="昨日、図書館で友達に会いました。"></textarea>
+                        <label for="composeEnglish">What are you trying to say?</label>
+                        <textarea id="composeEnglish" name="english" rows="2" maxlength="500" required placeholder="I ran into a friend at the library yesterday."></textarea>
+                        <div class="compose-controls">
+                            <div class="compose-tone" role="radiogroup" aria-label="Tone">
+                                <span>Tone</span>
+                                <label><input type="radio" name="tone" value="auto" checked />Auto</label>
+                                <label><input type="radio" name="tone" value="casual" />Casual</label>
+                                <label><input type="radio" name="tone" value="polite" />Polite</label>
+                                <label><input type="radio" name="tone" value="formal" />Formal</label>
+                            </div>
+                            <button type="submit" class="compose-primary">Check sentence</button>
+                        </div>
+                    </fieldset>
+                    <p id="composeError" role="alert"></p>
+                    <p class="compose-hint">Both sentences go to OpenAI. Checks are saved privately to your account.</p>
+                </form>
+                <section id="composeResult" tabindex="-1" aria-label="Sentence feedback" hidden></section>
+                <section class="compose-history" aria-label="Compose history">
+                    <h2>Previous checks</h2>
+                    <div id="composeList"></div>
+                    <p id="composeStatus" role="status"></p>
+                    <button id="composeMore" hidden>Show older checks</button>
+                </section>
             </div>
         </div>
 
