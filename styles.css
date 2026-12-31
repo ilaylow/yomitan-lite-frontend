@@ -3509,7 +3509,7 @@ body:has(:is(#viewCompose, #viewCompare):not(.hidden)) #historySidebar { display
 :is(#viewCompose, #viewCompare) h2 { font-size: 1rem; font-weight: 600; margin-right: auto; }
 :is(#viewCompose, #viewCompare) h3 { font-size: 0.8rem; color: #b5b5bf; font-weight: 500; margin-bottom: 4px; }
 .compose-bar { margin-bottom: 16px; }
-:is(#viewCompose, #viewCompare) .compose-bar button, :is(#viewCompose, #viewCompare) :is(#composeMore, #compareMore) { color: #ff8aab; padding: 5px 0; }
+:is(#viewCompose, #viewCompare) .compose-bar button, .compose-history [role="status"] button { color: #ff8aab; padding: 5px 0; }
 .compose-original, .compose-natural { margin: 14px 0; color: #c8c8d0; }
 .compose-natural { background: #1b1b20; border-radius: 10px; padding: 14px 16px; }
 #composeResult [lang="ja"] { font-size: 1.15rem; color: #fff; white-space: pre-wrap; line-height: 1.85; }
@@ -3544,7 +3544,29 @@ body:has(:is(#viewCompose, #viewCompare):not(.hidden)) #historySidebar { display
 .compose-open small { color: #aaaab4; }
 :is(#viewCompose, #viewCompare) .compose-delete { font-size: 1.2rem; color: #aaaab4; padding: 6px 10px; }
 :is(#viewCompose, #viewCompare) .compose-delete:hover { color: #ff8aab; }
-:is(#viewCompose, #viewCompare) :is(#composeMore, #compareMore) { margin-top: 10px; }
+.study-filter {
+    width: 100%;
+    background: #1b1b1f;
+    border: 1px solid #38383f;
+    border-radius: 8px;
+    margin: 8px 0 4px;
+    padding: 9px 12px;
+    color: #efeff2;
+    font: inherit;
+    color-scheme: dark;
+}
+.study-filter::placeholder { color: #a5a5af; }
+.study-pages {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #a5a5af;
+    font-size: .85rem;
+    margin-top: 8px;
+}
+:is(#viewCompose, #viewCompare) .study-pages button { color: #ff8aab; padding: 9px 0; }
+:is(#viewCompose, #viewCompare) .study-pages button:disabled { color: #9999a4; cursor: default; }
+@media (max-width: 540px) { .study-filter { font-size: 16px; } }
 
 @media (max-width: 540px) {
     .compose-tone { width: 100%; justify-content: space-between; }
@@ -3878,3 +3900,32 @@ html:has(.flashcards[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .flashcards .study-card { transition: none; }
 }
+
+/* Personal deck memberships in Search */
+.word-memberships { min-width: 0; flex: 1; }
+.word-memberships summary {
+    cursor: pointer;
+    color: #ff8aab;
+    font-size: .82rem;
+    padding: 5px 0;
+}
+.entry-decks:has(details[open]) { align-items: flex-start; }
+.word-memberships:has(details[open]) { flex-basis: 100%; }
+.membership-list { display: flex; flex-wrap: wrap; gap: 5px; max-height: 100px; overflow: auto; }
+.word-memberships select {
+    max-width: 100%;
+    background: #202023;
+    border: 1px solid #39393d;
+    border-radius: 6px;
+    color: #eeeef2;
+    padding: 7px;
+    margin: 8px 12px 0 0;
+}
+.word-memberships button {
+    color: #b8b8c1;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 7px 0;
+}
+.word-memberships button:hover { color: #ff8aab; }

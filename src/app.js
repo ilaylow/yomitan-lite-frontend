@@ -12,7 +12,6 @@ import {
 import { enterTeacherMode } from "./teacherApp.js";
 import {
   enterStudentMode,
-  loadSavedWords,
   renderResults,
 } from "./studentApp.js";
 import { hideIntro, showIntro } from "./introPage.js";
@@ -23,7 +22,6 @@ setAuthSuccessHandler(async ({ role }) => {
     return;
   }
   enterStudentMode();
-  await loadSavedWords();
   renderResults([]);
 });
 
@@ -57,13 +55,6 @@ async function init() {
     }
     document.getElementById("tabSearch")?.click();
   });
-
-  if (isLoggedIn()) {
-    if (getRole() !== "teacher") {
-      // Background-load saved words so the Decks/Quiz tabs are warm
-      loadSavedWords().catch(() => {});
-    }
-  }
 
   routeFromHash();
   window.addEventListener("hashchange", routeFromHash);

@@ -169,9 +169,13 @@
                 <section id="compareResult" tabindex="-1" aria-label="Word comparison" hidden></section>
                 <section class="compose-history" aria-label="Comparison history">
                     <h2>Previous comparisons</h2>
+                    <input type="search" class="study-filter" id="compareFilter" maxlength="100" autocomplete="off"
+                        aria-label="Search previous comparisons" placeholder="Search comparisons by word…" hidden>
                     <div id="compareList"></div>
                     <p id="compareStatus" role="status"></p>
-                    <button id="compareMore" hidden>Show older comparisons</button>
+                    <nav class="study-pages" id="comparePages" aria-label="Previous comparisons pages" hidden>
+                        <button>← Newer</button><span aria-live="polite"></span><button>Older →</button>
+                    </nav>
                 </section>
             </div>
 
@@ -199,9 +203,13 @@
                 <section id="composeResult" tabindex="-1" aria-label="Sentence feedback" hidden></section>
                 <section class="compose-history" aria-label="Compose history">
                     <h2>Previous checks</h2>
+                    <input type="search" class="study-filter" id="composeFilter" maxlength="100" autocomplete="off"
+                        aria-label="Search previous checks" placeholder="Search checks by word…" hidden>
                     <div id="composeList"></div>
                     <p id="composeStatus" role="status"></p>
-                    <button id="composeMore" hidden>Show older checks</button>
+                    <nav class="study-pages" id="composePages" aria-label="Previous checks pages" hidden>
+                        <button>← Newer</button><span aria-live="polite"></span><button>Older →</button>
+                    </nav>
                 </section>
             </div>
         </div>

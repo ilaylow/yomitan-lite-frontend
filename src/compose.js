@@ -1,3 +1,4 @@
+import { studyHistory } from "./studyHistory.js";
 import escapeHtml from "lodash/escape.js";
 import { authFetch, getStoredToken, showLoginOverlay } from "./auth.js";
 
@@ -8,13 +9,11 @@ const result = document.getElementById("composeResult");
 const error = document.getElementById("composeError");
 const list = document.getElementById("composeList");
 const status = document.getElementById("composeStatus");
-const more = document.getElementById("composeMore");
+const history = studyHistory("compose", endpoint, "compositions", "checks", historyRow);
 const labels = { grammar: "Grammar", meaning: "Meaning", naturalness: "Naturalness" };
 const toneNames = { auto: "Auto", casual: "Casual", polite: "Polite", formal: "Formal" };
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 let session;
-let historyVersion = 0;
-let next;
 let selectedId;
 let checking = false;
 
@@ -114,9 +113,8 @@ function historyRow(item) {
             const res = await authFetch(endpoint + "/" + item.id, { method: "DELETE" });
             if (!res.ok) throw new Error();
             if (session !== token) return;
-            row.remove();
             if (selectedId === item.id) showEditor();
-            if (!list.childElementCount) loadHistory();
+            history.afterDelete();
         } catch {
             remove.disabled = false;
             status.textContent = "Couldn’t delete this check. Please try again.";
@@ -124,31 +122,6 @@ function historyRow(item) {
     };
     return row;
 }
-
-async function loadHistory(before) {
-    const version = ++historyVersion;
-    more.hidden = true;
-    status.textContent = "Loading checks…";
-    try {
-        const res = await authFetch(endpoint + (before ? "?before=" + before : ""), { cache: "no-store" });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        if (version !== historyVersion || session !== getStoredToken()) return;
-        if (!before) list.replaceChildren();
-        list.append(...data.compositions.map(historyRow));
-        next = data.next;
-        more.hidden = !next;
-        more.textContent = "Show older checks";
-        status.textContent = list.childElementCount ? "" : "Your checked sentences will appear here.";
-    } catch {
-        if (version !== historyVersion) return;
-        status.textContent = "Couldn’t load previous checks.";
-        next = before;
-        more.hidden = false;
-        more.textContent = "Retry";
-    }
-}
-more.onclick = () => loadHistory(next);
 
 function setChecking(value) {
     checking = value;
@@ -158,12 +131,10 @@ function setChecking(value) {
 }
 
 function resetSession() {
-    historyVersion++;
-    list.replaceChildren();
+    history.reset();
     result.replaceChildren();
     result.hidden = true;
     selectedId = null;
-    more.hidden = true;
     form.hidden = false;
     error.textContent = "";
     status.textContent = "";
@@ -177,7 +148,7 @@ export function showCompose() {
         resetSession();
         session = token;
     }
-    if (token) loadHistory();
+    if (token) history.refresh();
     else status.textContent = "Sign in to check a sentence and save your feedback.";
 }
 
@@ -220,7 +191,7 @@ form.onsubmit = async event => {
         if (session !== token) return;
         form.reset();
         showFeedback(composition);
-        loadHistory();
+        history.refresh();
     } catch {
         if (session === token) error.textContent = "Couldn’t check your sentence. Your draft is still here. Please try again.";
     } finally {

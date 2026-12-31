@@ -1,3 +1,4 @@
+import { studyHistory } from "./studyHistory.js";
 import escapeHtml from "lodash/escape.js";
 import { authFetch, getStoredToken, showLoginOverlay } from "./auth.js";
 
@@ -10,10 +11,9 @@ const error = document.getElementById("compareError");
 const result = document.getElementById("compareResult");
 const list = document.getElementById("compareList");
 const status = document.getElementById("compareStatus");
-const more = document.getElementById("compareMore");
+const history = studyHistory("compare", endpoint, "comparisons", "comparisons", historyRow);
 const labels = { same: "Same sense", different: "Meaning or tone shifts", unnatural: "Unnatural here" };
 let session;
-let version = 0;
 let selected;
 const inputs = () => [...fields.querySelectorAll("input")];
 const wordsOf = item => item.feedback.entries.map(entry => entry.word);
@@ -134,37 +134,13 @@ function historyRow(item) {
             if (!res.ok) throw new Error();
             if (token !== session) return;
             if (selected === item.id) edit();
-            loadHistory();
+            history.afterDelete();
         } catch {
             remove.disabled = false;
             if (session === token) status.textContent = "Couldn’t delete this comparison. Please try again.";
         }
     };
     return row;
-}
-
-async function loadHistory(before) {
-    const current = ++version;
-    more.hidden = true;
-    status.textContent = "Loading comparisons…";
-    try {
-        const res = await authFetch(endpoint + (before ? "?before=" + before : ""), { cache: "no-store" });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        if (current !== version || session !== getStoredToken()) return;
-        if (!before) list.replaceChildren();
-        list.append(...data.comparisons.map(historyRow));
-        more.hidden = !data.next;
-        more.textContent = "Show older comparisons";
-        more.onclick = () => loadHistory(data.next);
-        status.textContent = list.childElementCount ? "" : "Your comparisons will appear here.";
-    } catch {
-        if (current !== version) return;
-        status.textContent = "Couldn’t load your comparisons.";
-        more.hidden = false;
-        more.textContent = "Retry";
-        more.onclick = () => loadHistory(before);
-    }
 }
 
 function busy(value) {
@@ -176,14 +152,12 @@ function busy(value) {
 export function showCompare() {
     const token = getStoredToken();
     if (session !== token) {
-        version++;
-        list.replaceChildren();
-        more.hidden = true;
+        history.reset();
         busy(false);
         if (session || !fields.childElementCount) edit(["", ""]);
         session = token;
     }
-    if (token) loadHistory();
+    if (token) history.refresh();
     else status.textContent = "Sign in to compare words and save your results.";
 }
 
@@ -222,7 +196,7 @@ form.onsubmit = async event => {
         else {
             edit(["", ""]);
             showResult(data.comparison, data.reused);
-            loadHistory();
+            history.refresh();
         }
     } catch {
         if (session === token) error.textContent = "Couldn’t compare these words. Your draft is still here. Please try again.";

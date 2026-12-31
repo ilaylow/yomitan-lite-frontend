@@ -26,7 +26,13 @@ screenshots. Open the panel to refresh it. Use × to remove one query or
 Clear all to clear account history across devices. Guest history stays in
 this browser and is never imported automatically on sign-in.
 
-In Search, star a word and choose **+ Add context** on the result.
+In Search, ☆ adds a word to today's deck even if you saved it before.
+Open the deck count to see exactly which of your decks contain that word,
+add it to another owned deck or remove it everywhere. Clicking ★ asks to
+remove it from today's deck only. Removing its final membership deletes
+the saved word, context and review progress after confirmation.
+
+Choose **+ Add context** on a saved search result.
 For words already saved, the same action appears in Search and in expanded decks.
 Sentence and Notes are both optional. Use **Edit context** to change them.
 Empty both fields and choose **Clear context** to remove them. Context syncs
@@ -60,6 +66,12 @@ Under **In context**, expand a swap to see how each alternative changes that
 specific example. Results are private. Reopening an entry or resubmitting the
 same words in another order uses the saved result. Use × to delete a comparison.
 Clipboard auto-search pauses while Compare is open.
+
+Both history lists search across all pages after a 300 ms pause in typing.
+Use **Older** and **Newer** to move through ten matches at a time. Compose
+searches the original and corrected sentences, reading and English text.
+Compare searches each word, reading and core meaning. Filters are private
+and use no AI calls.
 
 ## Running it locally
 

@@ -3,6 +3,7 @@
 
 import { createHistory } from "./history.js";
 import { openFlashcards } from "./flashcards.js";
+import { bindSearchDecks } from "./searchDecks.js";
 import { attachWordContext } from "./wordContext.js";
 import { showCompare } from "./compare.js";
 import { showCompose } from "./compose.js";
@@ -101,54 +102,7 @@ async function loadMyTeacher() {
 
 // ── Saved words ────────────────────────────────────────────────────────────────
 
-/** In-memory set of saved terms for O(1) lookup in the UI */
-let savedTerms = new Set();
-
-export async function loadSavedWords() {
-    if (!isLoggedIn()) return;
-    try {
-        const res = await authFetch("/yomitan/api/words");
-        if (!res.ok) return;
-        const { words } = await res.json();
-        savedTerms = new Set(words.map((w) => w.term));
-        updateSaveButtons();
-        return words;
-    } catch {
-        return [];
-    }
-}
-
-async function saveWord(term, reading, dictionary, glossary) {
-    const res = await authFetch("/yomitan/api/words", {
-        method: "POST",
-        body: JSON.stringify({ term, reading, dictionary, glossary }),
-    });
-    if (res.ok) {
-        savedTerms.add(term);
-    }
-    return res.ok;
-}
-
-async function unsaveWord(term) {
-    if (!confirm(`Remove “${term}” from your saved words and all decks? This also deletes its context and review progress.`)) {
-        return false;
-    }
-
-    // Find the id from the server list
-    const res = await authFetch("/yomitan/api/words");
-    if (!res.ok) return false;
-    const { words } = await res.json();
-    const word = words.find((w) => w.term === term);
-    if (!word) return false;
-
-    const delRes = await authFetch(`/yomitan/api/words/${word.id}`, {
-        method: "DELETE",
-    });
-    if (delRes.ok) {
-        savedTerms.delete(term);
-    }
-    return delRes.ok;
-}
+let refreshSearchDecks = () => {};
 
 // ── Tags ──────────────────────────────────────────────────────────────────────
 
@@ -844,6 +798,7 @@ function showMergePicker(anchorBtn, sourceId, sourceName) {
             );
             if (res.ok) {
                 dropdown.remove();
+                refreshSearchDecks();
                 // Refresh the decks view
                 await renderDecksView();
             } else {
@@ -1059,6 +1014,7 @@ async function deleteDeck(deckId) {
                 `.deck-entry[data-deck-id="${deckId}"]`,
             );
             entry.remove();
+            refreshSearchDecks();
             // Remove from in-memory list too
             allDecks = allDecks.filter((d) => String(d.id) !== String(deckId));
             lastFilteredDecks = lastFilteredDecks.filter((d) => String(d.id) !== String(deckId));
@@ -1174,7 +1130,7 @@ async function toggleDeck(btn) {
                 if (!remaining && wordsContainer.classList.contains("open")) {
                     wordsContainer.innerHTML = '<div class="no-results">No words in this deck</div>';
                 }
-                await loadSavedWords();
+                refreshSearchDecks();
             });
         });
     } catch {
@@ -2248,6 +2204,9 @@ async function handleClipboardImage(blob) {
 }
 
 window.addEventListener("focus", checkClipboard);
+window.addEventListener("focus", () => {
+    if (!document.getElementById("viewSearch").classList.contains("hidden")) refreshSearchDecks();
+});
 setInterval(checkClipboard, 500);
 
 // ── Search ─────────────────────────────────────────────────────────────────────
@@ -2280,66 +2239,8 @@ async function handleSearch(overrideQuery) {
     }
 }
 
-async function loadSearchContext(term, targets) {
-    const account = getStoredEmail();
-    try {
-        const res = await authFetch(`/yomitan/api/words/${encodeURIComponent(term)}/decks?context=1`);
-        if (!res.ok) throw new Error("Could not load word");
-        const { decks, word } = await res.json();
-        if (account !== getStoredEmail() || !targets.some((target) => target.isConnected)) return;
-        if (word === null) {
-            savedTerms.delete(term);
-            updateSaveButtons();
-            return;
-        }
-        for (const target of targets) {
-            if (!target.isConnected) continue;
-            target.innerHTML = `<div class="entry-decks">${decks
-                .map((deck) => `<span class="deck-tag">${escapeHtml(deck.name)}</span>`)
-                .join("")}</div>`;
-            attachWordContext(target, word, null, account);
-        }
-    } catch {
-        for (const target of targets) {
-            const retry = document.createElement("button");
-            retry.className = "context-toggle";
-            retry.textContent = "Retry loading context";
-            retry.onclick = () => {
-                target.replaceChildren();
-                loadSearchContext(term, [target]);
-            };
-            target.replaceChildren(retry);
-        }
-    }
-}
-
-function updateSaveButtons() {
-    const pending = new Map();
-    resultsContainer.querySelectorAll(".save-word-btn").forEach((btn) => {
-        const term = btn.dataset.term;
-        const saved = savedTerms.has(term);
-        btn.classList.toggle("saved", saved);
-        btn.title = saved ? "Remove from saved words" : "Save word";
-        btn.setAttribute("aria-label", saved ? `Remove ${term} from saved words` : `Save ${term}`);
-        btn.textContent = saved ? "★" : "☆";
-        const header = btn.closest(".entry-header");
-        const existing = header.parentElement.querySelector(".search-context");
-        if (!saved) {
-            existing?.remove();
-            return;
-        }
-        if (existing) return;
-        const target = document.createElement("div");
-        target.className = "search-context";
-        header.after(target);
-        if (!pending.has(term)) pending.set(term, []);
-        pending.get(term).push(target);
-    });
-    // Several dictionary entries can share the same saved term.
-    for (const [term, targets] of pending) loadSearchContext(term, targets);
-}
-
 export async function renderResults(results) {
+    refreshSearchDecks = () => {};
     if (!results || results.length === 0) {
         resultsContainer.innerHTML =
             '<div class="no-results">No results found</div>';
@@ -2358,14 +2259,8 @@ export async function renderResults(results) {
             <span class="word-class">${entry.wordClasses.join(", ")}</span>
             ${
                 loggedIn
-                    ? `<button class="save-word-btn ${savedTerms.has(entry.term) ? "saved" : ""}"
-                     data-term="${escapeHtml(entry.term)}"
-                     data-reading="${escapeHtml(entry.reading)}"
-                     data-dictionary="${escapeHtml(entry.dictionary)}"
-                     data-index="${index}"
-                     title="${savedTerms.has(entry.term) ? "Remove from saved words" : "Save word"}">
-                     ${savedTerms.has(entry.term) ? "★" : "☆"}
-                   </button>`
+                    ? `<button class="save-word-btn" data-index="${index}" disabled
+                        aria-label="Loading deck membership">☆</button>`
                     : ""
             }
           </div>
@@ -2412,33 +2307,7 @@ export async function renderResults(results) {
         )
         .join("");
 
-    // Save word buttons
-    if (loggedIn) {
-        updateSaveButtons();
-        resultsContainer.querySelectorAll(".save-word-btn").forEach((btn) => {
-            btn.addEventListener("click", async () => {
-                const { term, reading, dictionary, index } = btn.dataset;
-                const entry = results[Number(index)];
-                // Collect first gloss from each sense for storage
-                const glossary = entry.senses.flatMap((s) =>
-                    s.glossary.slice(0, 2),
-                );
-
-                if (savedTerms.has(term)) {
-                    const ok = await unsaveWord(term);
-                    if (ok) updateSaveButtons();
-                } else {
-                    const ok = await saveWord(
-                        term,
-                        reading,
-                        dictionary,
-                        glossary,
-                    );
-                    if (ok) updateSaveButtons();
-                }
-            });
-        });
-    }
+    if (loggedIn) refreshSearchDecks = bindSearchDecks(resultsContainer, results);
 
     // AI buttons
     document.querySelectorAll(".ai-generate-btn").forEach((btn) => {
