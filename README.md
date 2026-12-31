@@ -20,6 +20,12 @@ build framework, just vanilla JS bundled with esbuild.
 Search and OCR work without sign-in. Saving, decks, quiz, and teacher
 features require Google sign-in.
 
+Clipboard auto-search runs in the focused tab when enabled. It accepts text
+up to 50 characters and images. If the browser blocks automatic reads, paste
+directly in Search. Identical clipboard items are skipped until the content
+changes. Pasting explicitly can repeat a lookup. Compose, Compare, open
+flashcards and context editors pause automatic searches.
+
 The History sidebar syncs the last 50 distinct dictionary searches for a
 signed-in student, including clipboard searches and text recognised from
 screenshots. Open the panel to refresh it. Use × to remove one query or
@@ -87,9 +93,17 @@ npm run watch
 `npm run watch` boots esbuild in watch mode. Open `index.html` directly in a
 browser or serve it with anything that can serve static files.
 
-The default `npm run build` script also deploys to `/var/www/yomitan/` (the
-production setup on a Pi). If you're running locally, just use `watch` and
-ignore `build`.
+Use `npm run build:local` for a local production build under `dist/site/`.
+Run `npm test` for isolated browser regression checks with a temporary
+Chromium profile and simulated clipboard, API and login. Set `CHROMIUM`
+to the browser executable if it is not on PATH as `chromium`.
+
+**`npm run build` also deploys to `/var/www/yomitan/`** on the Pi.
+The publish script installs content-versioned JS and CSS first, then
+atomically switches the HTML. Keep older assets for cached pages.
+The unversioned bundle supports legacy pages and local development.
+Startup checks for required controls before loading the app and retries
+an outdated page once.
 
 ## Stack
 

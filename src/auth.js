@@ -18,15 +18,20 @@ export function setAuthSuccessHandler(fn) {
     onAuthSuccess = fn;
 }
 
+function readStorage(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+}
+
 export function getRole() {
-    return localStorage.getItem(AUTH_ROLE_KEY);
+    return readStorage(AUTH_ROLE_KEY);
 }
 
 export function getStoredToken() {
     try {
         const token = localStorage.getItem(AUTH_TOKEN_KEY);
         if (!token) return null;
-        const payload = JSON.parse(atob(token.split(".")[1]));
+        const encoded = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(encoded));
         if (payload.exp * 1000 < Date.now()) {
             localStorage.removeItem(AUTH_TOKEN_KEY);
             localStorage.removeItem(AUTH_EMAIL_KEY);
@@ -43,7 +48,7 @@ export function isLoggedIn() {
 }
 
 export function getStoredEmail() {
-    return localStorage.getItem(AUTH_EMAIL_KEY);
+    return readStorage(AUTH_EMAIL_KEY);
 }
 
 /** authFetch is the gate for protected actions. If there's no token,
@@ -65,9 +70,15 @@ export async function authFetch(url, options = {}) {
         headers["Content-Type"] = "application/json";
     }
     const res = await fetch(url, { ...fetchOpts, headers });
+    // A delayed response from another session must never sign out a newer one.
+    if (readStorage(AUTH_TOKEN_KEY) !== token) {
+        return new Response(null, { status: 401 });
+    }
     if (res.status === 401) {
-        // Token expired or rejected server-side
         localStorage.removeItem(AUTH_TOKEN_KEY);
+        localStorage.removeItem(AUTH_EMAIL_KEY);
+        localStorage.removeItem(AUTH_ROLE_KEY);
+        renderAuthBar();
         promptForLogin(guestPrompt);
     }
     return res;
@@ -144,15 +155,20 @@ export function hideLoginOverlay() {
     document.getElementById("loginOverlay").classList.add("hidden");
 }
 
+let displayedToken;
+let displayedRole;
+
 /** Toggle the guest/authed children of #authBar based on current auth state. */
 export function renderAuthBar() {
     const guest = document.getElementById("authBarGuest");
     const authed = document.getElementById("authBarAuthed");
     if (!guest || !authed) return;
-    if (isLoggedIn()) {
+    displayedToken = getStoredToken();
+    displayedRole = getRole();
+    if (displayedToken) {
         guest.classList.add("hidden");
         authed.classList.remove("hidden");
-        const email = localStorage.getItem(AUTH_EMAIL_KEY) || "";
+        const email = getStoredEmail() || "";
         const emailEl = document.getElementById("authEmail");
         if (emailEl) emailEl.textContent = email;
     } else {
@@ -181,6 +197,7 @@ window.handleGoogleCredential = async function (response) {
         localStorage.setItem(AUTH_EMAIL_KEY, email);
         if (needs_role) {
             localStorage.removeItem(AUTH_ROLE_KEY);
+            renderAuthBar();
             showRolePicker();
             return;
         }
@@ -194,6 +211,19 @@ window.handleGoogleCredential = async function (response) {
 };
 
 export function wireAuthEvents() {
+    // A background tab can be restored with another account's DOM. Discard
+    // private views when the session changes, just as on explicit sign-out.
+    function syncSession() {
+        if (displayedToken !== getStoredToken() || displayedRole !== getRole()) {
+            location.reload();
+        }
+    }
+    window.addEventListener("pageshow", syncSession);
+    window.addEventListener("focus", syncSession);
+    window.addEventListener("storage", event => {
+        if (event.key === AUTH_TOKEN_KEY || event.key === AUTH_ROLE_KEY || event.key === null) syncSession();
+    });
+
     document.querySelectorAll(".role-picker-btn").forEach((btn) => {
         btn.addEventListener("click", () => submitRole(btn.dataset.role));
     });

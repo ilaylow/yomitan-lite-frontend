@@ -3929,3 +3929,18 @@ html:has(.flashcards[open]) { overflow: hidden; }
     padding: 7px 0;
 }
 .word-memberships button:hover { color: #ff8aab; }
+
+#startupNotice:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: grid;
+    place-content: center;
+    gap: 14px;
+    background: #0e0e10;
+    color: #efeff2;
+    text-align: center;
+}
+#startupNotice a { color: #ff8aab; }
+#clipboardStatus:empty { display: none; }
+#clipboardStatus { color: #c9b9be; font-size: .8rem; text-align: right; margin-top: 6px; }

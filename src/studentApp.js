@@ -1,6 +1,7 @@
 // Student mode: dictionary lookup UI, saved words, decks, quiz, search history,
 // and the clipboard-watching auto-search (text + image OCR).
 
+import { watchClipboard } from "./clipboard.js";
 import { createHistory } from "./history.js";
 import { openFlashcards } from "./flashcards.js";
 import { bindSearchDecks } from "./searchDecks.js";
@@ -2077,137 +2078,70 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
 
 // ── Clipboard listener ─────────────────────────────────────────────────────────
 
-const MAX_CLIPBOARD_LENGTH = 50;
-const MIN_OCR_CONFIDENCE = 60;
-let lastClipboardContent = "";
-let lastImageHash = "";
+let lookup;
+let ocr;
 
-// Guest and signed-in tabs share one opt-in on this browser.
-const CLIPBOARD_KEY = "clipboardEnabled";
-function restoreClipboardSetting() {
-    try {
-        clipboardToggle.checked = localStorage.getItem(CLIPBOARD_KEY) === "true";
-    } catch {
-        // Guests who block site storage can still opt in for this page.
-        clipboardToggle.checked = false;
-    }
-}
-
-restoreClipboardSetting();
-window.addEventListener("pageshow", restoreClipboardSetting);
-window.addEventListener("storage", (event) => {
-    if (event.key === CLIPBOARD_KEY || event.key === null) restoreClipboardSetting();
-});
-
-clipboardToggle.addEventListener("change", () => {
-    try {
-        localStorage.setItem(CLIPBOARD_KEY, clipboardToggle.checked);
-    } catch {
-        showLoginToast("Couldn’t save the clipboard setting on this device.");
-    }
-});
-
-async function checkClipboard() {
-    if (!clipboardToggle.checked) return;
-
-    try {
-        const clipboardItems = await navigator.clipboard.read();
-
-        for (const item of clipboardItems) {
-            const imageType = item.types.find((type) =>
-                type.startsWith("image/"),
-            );
-            if (imageType) {
-                const blob = await item.getType(imageType);
-                const imageHash = `${blob.size}-${blob.type}`;
-                if (imageHash !== lastImageHash) {
-                    lastImageHash = imageHash;
-                    if (clipboardSearchPaused()) return;
-                    await handleClipboardImage(blob);
-                }
-                return;
-            }
-
-            if (item.types.includes("text/plain")) {
-                const blob = await item.getType("text/plain");
-                const text = await blob.text();
-                if (
-                    text &&
-                    text !== lastClipboardContent &&
-                    text.length <= MAX_CLIPBOARD_LENGTH
-                ) {
-                    lastClipboardContent = text;
-                    // Copying a sentence to paste into the editor must not replace the result.
-                    if (clipboardSearchPaused()) return;
-                    searchInput.value = text;
-                    searchInput.dispatchEvent(new Event("input"));
-                    handleSearch();
-                }
-            }
-        }
-    } catch {
-        // Clipboard access denied or unavailable
-    }
+function cancelPendingLookup() {
+    lookup?.abort();
+    ocr?.abort();
+    if (resultsContainer.querySelector(".loading")) resultsContainer.replaceChildren();
 }
 
 function clipboardSearchPaused() {
-    return !!document.querySelector(".flashcards[open]") ||
+    return !!document.querySelector(".flashcards[open], .context-editor") ||
+        document.getElementById("studentApp").classList.contains("hidden") ||
         !document.getElementById("viewCompose").classList.contains("hidden") ||
-        !document.getElementById("viewCompare").classList.contains("hidden") ||
-        !!resultsContainer.querySelector(".context-editor");
+        !document.getElementById("viewCompare").classList.contains("hidden");
+}
+
+function searchCopiedText(text) {
+    searchInput.value = text;
+    searchInput.dispatchEvent(new Event("input"));
+    handleSearch();
 }
 
 async function handleClipboardImage(blob) {
+    cancelPendingLookup();
+    ocr = new AbortController();
+    const { signal } = ocr;
     resultsContainer.innerHTML =
         '<div class="loading"><div class="spinner"></div><span style="margin-left: 12px; color: rgba(255,255,255,0.7);">Processing image...</span></div>';
-
     try {
         const formData = new FormData();
         formData.append("file", blob, "screenshot.png");
-
         const response = await fetch("/yomitan/ocr/", {
-            method: "POST",
-            headers: { Accept: "application/json" },
-            body: formData,
+            method: "POST", headers: { Accept: "application/json" }, body: formData, signal,
         });
-
+        if (!response.ok) throw new Error();
         const data = await response.json();
-
-        if (data.words && data.words.length > 0) {
-            if (data.type === "primary") {
-                const text = data.words
-                    .filter((word) => word.confidence >= MIN_OCR_CONFIDENCE)
-                    .map((word) => word.text)
-                    .join("");
-
-                if (text) {
-                    searchInput.value = text;
-                    searchInput.dispatchEvent(new Event("input"));
-                    handleSearch();
-                } else {
-                    resultsContainer.innerHTML =
-                        '<div class="no-results">No text detected with sufficient confidence</div>';
-                }
-            } else if (data.type === "secondary") {
-                searchInput.value = data.words;
-                searchInput.dispatchEvent(new Event("input"));
-                handleSearch();
-            }
-        } else {
-            resultsContainer.innerHTML =
-                '<div class="no-results">No text detected in image</div>';
+        if (signal.aborted) return;
+        if (clipboardSearchPaused() || !clipboardToggle.checked) {
+            resultsContainer.replaceChildren();
+            return;
         }
+        const text = data.type === "primary"
+            ? data.words.filter(word => word.confidence >= 60).map(word => word.text).join("")
+            : (data.words || []).join("");
+        if (text.trim()) searchCopiedText(text.trim());
+        else resultsContainer.innerHTML = '<div class="no-results">No clear text detected in image</div>';
     } catch {
-        resultsContainer.innerHTML =
-            '<div class="error">Failed to process image</div>';
+        if (!signal.aborted) resultsContainer.innerHTML =
+            '<div class="error">Couldn’t process this image. Paste it again to retry.</div>';
     }
 }
 
-window.addEventListener("focus", checkClipboard);
+watchClipboard({
+    toggle: clipboardToggle, input: searchInput, status: document.getElementById("clipboardStatus"),
+    paused: clipboardSearchPaused, onText: searchCopiedText, onImage: handleClipboardImage,
+    onDisable() {
+        if (ocr && !ocr.signal.aborted) cancelPendingLookup();
+    },
+});
+
 window.addEventListener("focus", () => {
     if (!document.getElementById("viewSearch").classList.contains("hidden")) refreshSearchDecks();
 });
-setInterval(checkClipboard, 500);
+
 
 // ── Search ─────────────────────────────────────────────────────────────────────
 
@@ -2215,6 +2149,9 @@ async function handleSearch(overrideQuery) {
     const query = (overrideQuery ?? searchInput.value).trim();
     if (!query) return;
 
+    cancelPendingLookup();
+    lookup = new AbortController();
+    const { signal } = lookup;
     searchHistory.add(query);
 
     resultsContainer.innerHTML =
@@ -2224,16 +2161,19 @@ async function handleSearch(overrideQuery) {
     // when this was triggered by a highlight subselection — the preview should
     // keep showing the user's original query so they can keep highlighting it.
     if (overrideQuery == null) {
-        updateSegmentedPreviewFor(query);
+        updateSegmentedPreviewFor(query, signal);
     }
 
     try {
         const response = await fetch(
             `/yomitan/api/term/simple/${encodeURIComponent(query)}`,
+            { signal },
         );
+        if (!response.ok) throw new Error();
         const data = await response.json();
-        renderResults(data.results);
+        if (!signal.aborted) renderResults(data.results);
     } catch {
+        if (signal.aborted) return;
         resultsContainer.innerHTML =
             '<div class="error">Failed to fetch results. Is the server running?</div>';
     }
@@ -2402,13 +2342,13 @@ const segmentedPreview = document.getElementById("segmentedPreview");
 const tokenizeCache = new Map();
 const TOKENIZE_CACHE_MAX = 50;
 
-async function tokenizeJa(text) {
+async function tokenizeJa(text, signal) {
     if (tokenizeCache.has(text)) return tokenizeCache.get(text);
     try {
         const res = await fetch("/yomitan/api/tokenize", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text }),
+            body: JSON.stringify({ text }), signal,
         });
         if (!res.ok) return null;
         const { tokens } = await res.json();
@@ -2423,7 +2363,7 @@ async function tokenizeJa(text) {
     }
 }
 
-async function updateSegmentedPreviewFor(text) {
+async function updateSegmentedPreviewFor(text, signal) {
     if (!segmentedSection || !segmentedPreview) return;
     const trimmed = text.trim();
     if (!trimmed) {
@@ -2431,7 +2371,8 @@ async function updateSegmentedPreviewFor(text) {
         segmentedPreview.innerHTML = "";
         return;
     }
-    const tokens = await tokenizeJa(trimmed);
+    const tokens = await tokenizeJa(trimmed, signal);
+    if (signal.aborted) return;
     if (!tokens || tokens.length === 0) {
         // Tokenizer failed — fall back to the raw text in a single span so the
         // highlight-to-search interaction still works.
@@ -2447,6 +2388,7 @@ async function updateSegmentedPreviewFor(text) {
 // Hide the (now stale) breakdown the moment the user starts editing the input.
 // The next search press will repopulate it for the new text.
 searchInput.addEventListener("input", () => {
+    cancelPendingLookup();
     segmentedSection?.classList.add("hidden");
 });
 
