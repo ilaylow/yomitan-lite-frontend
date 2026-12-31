@@ -107,6 +107,7 @@
                 <button class="view-tab" id="tabQuiz" data-view="quiz">Quiz</button>
                 <button class="view-tab" id="tabReview" data-view="review">Review</button>
                 <button class="view-tab" id="tabCompose" data-view="compose">Compose</button>
+                <button class="view-tab" id="tabCompare" data-view="compare">Compare</button>
             </div>
 
             <!-- Search view -->
@@ -150,6 +151,28 @@
             <!-- Quiz / Review view — both share quizContent; the start screen differs by mode -->
             <div id="viewQuiz" class="hidden">
                 <div id="quizContent" class="quiz-content"></div>
+            </div>
+
+            <div id="viewCompare" class="hidden">
+                <form id="compareForm">
+                    <fieldset>
+                        <legend>Compare Japanese words</legend>
+                        <div id="compareWords"></div>
+                        <div class="compose-controls">
+                            <button type="button" id="compareAdd">+ Add word</button>
+                            <button type="submit" class="compose-primary">Compare</button>
+                        </div>
+                    </fieldset>
+                    <p id="compareError" role="alert"></p>
+                    <p class="compose-hint">New comparisons send only your words to OpenAI. Results are saved privately to your account.</p>
+                </form>
+                <section id="compareResult" tabindex="-1" aria-label="Word comparison" hidden></section>
+                <section class="compose-history" aria-label="Comparison history">
+                    <h2>Previous comparisons</h2>
+                    <div id="compareList"></div>
+                    <p id="compareStatus" role="status"></p>
+                    <button id="compareMore" hidden>Show older comparisons</button>
+                </section>
             </div>
 
             <div id="viewCompose" class="hidden">

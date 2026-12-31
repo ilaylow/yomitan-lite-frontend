@@ -11,6 +11,7 @@ build framework, just vanilla JS bundled with esbuild.
 - Look up Japanese words and sentences, with morpheme breakdown
 - Save words into decks, tag them, and quiz yourself in either direction
 - Add a private sentence or personal notes to a saved word in Search or Decks
+- Compare two to five Japanese words for meaning, usage and interchangeability
 - Check a Japanese sentence against its intended English meaning in Compose
 - Paste a screenshot from your clipboard and the OCR service reads it,
   then the dictionary opens on the recognised text
@@ -52,6 +53,13 @@ meaning and naturalness changes. **Edit** lets you revise and check again.
 Each successful check is saved privately. Open a previous check to read it
 without another AI request or use × to delete it. Clipboard auto-search
 pauses while Compose is open.
+
+In Compare, enter two Japanese words and use **+ Add word** for up to five.
+Choose **Compare** to see differences in meaning, typical usage and formality.
+Under **In context**, expand a swap to see how each alternative changes that
+specific example. Results are private. Reopening an entry or resubmitting the
+same words in another order uses the saved result. Use × to delete a comparison.
+Clipboard auto-search pauses while Compare is open.
 
 ## Running it locally
 

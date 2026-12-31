@@ -4,6 +4,7 @@
 import { createHistory } from "./history.js";
 import { openFlashcards } from "./flashcards.js";
 import { attachWordContext } from "./wordContext.js";
+import { showCompare } from "./compare.js";
 import { showCompose } from "./compose.js";
 import { startReverseQuiz } from "./reverseQuiz.js";
 import * as wanakana from "wanakana";
@@ -47,6 +48,7 @@ export function enterStudentMode() {
     document.getElementById("homeLink")?.classList.add("hidden");
     searchHistory.refresh();
     if (!document.getElementById("viewCompose").classList.contains("hidden")) showCompose();
+    if (!document.getElementById("viewCompare").classList.contains("hidden")) showCompare();
     if (isLoggedIn()) loadMyTeacher();
 }
 
@@ -2095,6 +2097,7 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
         document
             .getElementById("viewCompose")
             .classList.toggle("hidden", view !== "compose");
+        document.getElementById("viewCompare").classList.toggle("hidden", view !== "compare");
         // Quiz and Review tabs both render into viewQuiz — the start screen differs by mode.
         document
             .getElementById("viewQuiz")
@@ -2102,6 +2105,8 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
 
         if (view === "compose") {
             showCompose();
+        } else if (view === "compare") {
+            showCompare();
         } else if (view === "decks") {
             await renderDecksView();
         } else if (view === "quiz") {
@@ -2192,6 +2197,7 @@ async function checkClipboard() {
 function clipboardSearchPaused() {
     return !!document.querySelector(".flashcards[open]") ||
         !document.getElementById("viewCompose").classList.contains("hidden") ||
+        !document.getElementById("viewCompare").classList.contains("hidden") ||
         !!resultsContainer.querySelector(".context-editor");
 }
 

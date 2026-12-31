@@ -3426,10 +3426,10 @@ body:has(#studentApp:not(.hidden)) {
     }
 }
 
-/* Compose */
-body:has(#viewCompose:not(.hidden)) #historySidebar { display: none; }
+/* Compose and Compare */
+body:has(:is(#viewCompose, #viewCompare):not(.hidden)) #historySidebar { display: none; }
 
-#viewCompose {
+:is(#viewCompose, #viewCompare) {
     text-align: left;
     color: #eeeef2;
     font-size: 0.9rem;
@@ -3437,7 +3437,7 @@ body:has(#viewCompose:not(.hidden)) #historySidebar { display: none; }
     overflow-wrap: anywhere;
 }
 
-#viewCompose button {
+:is(#viewCompose, #viewCompare) button {
     border: none;
     background: none;
     color: #c1c1ca;
@@ -3445,12 +3445,12 @@ body:has(#viewCompose:not(.hidden)) #historySidebar { display: none; }
     cursor: pointer;
 }
 
-#viewCompose button:hover { color: #ff8aab; }
-#viewCompose button:disabled { opacity: 0.65; cursor: wait; }
-#viewCompose :focus-visible { outline: 2px solid #ff7893; outline-offset: 2px; }
-#viewCompose [hidden] { display: none; }
-#composeForm fieldset { border: 0; min-width: 0; }
-#composeForm fieldset > label { font-weight: 500; }
+:is(#viewCompose, #viewCompare) button:hover { color: #ff8aab; }
+:is(#viewCompose, #viewCompare) button:disabled { opacity: 0.65; cursor: wait; }
+:is(#viewCompose, #viewCompare) :focus-visible { outline: 2px solid #ff7893; outline-offset: 2px; }
+:is(#viewCompose, #viewCompare) [hidden] { display: none; }
+:is(#composeForm, #compareForm) fieldset { border: 0; min-width: 0; }
+:is(#composeForm, #compareForm) fieldset > label { font-weight: 500; }
 
 #composeForm textarea {
     display: block;
@@ -3489,27 +3489,27 @@ body:has(#viewCompose:not(.hidden)) #historySidebar { display: none; }
 .compose-tone label:hover { color: white; }
 .compose-tone label:has(:checked) { background: #ed426724; color: #ff8aab; }
 .compose-tone label:has(:focus-visible) { outline: 2px solid #ff7893; }
-#viewCompose .compose-primary {
+:is(#viewCompose, #viewCompare) .compose-primary {
     padding: 9px 16px;
     color: #190e13;
     background: #ff7893;
     font-weight: 600;
     border-radius: 8px;
 }
-#viewCompose .compose-primary:hover { color: #190e13; background: #ff92a8; }
-.compose-hint, #composeStatus, #composeError {
+:is(#viewCompose, #viewCompare) .compose-primary:hover { color: #190e13; background: #ff92a8; }
+.compose-hint, :is(#composeStatus, #compareStatus), :is(#composeError, #compareError) {
     margin-top: 10px;
     color: #a5a5af;
     font-size: 0.81rem;
 }
-#composeError { color: #ff96a8; }
-#composeError:empty, #composeStatus:empty { display: none; }
+:is(#composeError, #compareError) { color: #ff96a8; }
+:is(#composeError, #compareError):empty, :is(#composeStatus, #compareStatus):empty { display: none; }
 
-#viewCompose #composeResult { outline: none; scroll-margin-top: 65px; }
-#viewCompose h2 { font-size: 1rem; font-weight: 600; margin-right: auto; }
-#viewCompose h3 { font-size: 0.8rem; color: #b5b5bf; font-weight: 500; margin-bottom: 4px; }
+:is(#viewCompose, #viewCompare) #composeResult { outline: none; scroll-margin-top: 65px; }
+:is(#viewCompose, #viewCompare) h2 { font-size: 1rem; font-weight: 600; margin-right: auto; }
+:is(#viewCompose, #viewCompare) h3 { font-size: 0.8rem; color: #b5b5bf; font-weight: 500; margin-bottom: 4px; }
 .compose-bar { margin-bottom: 16px; }
-#viewCompose .compose-bar button, #viewCompose #composeMore { color: #ff8aab; padding: 5px 0; }
+:is(#viewCompose, #viewCompare) .compose-bar button, :is(#viewCompose, #viewCompare) :is(#composeMore, #compareMore) { color: #ff8aab; padding: 5px 0; }
 .compose-original, .compose-natural { margin: 14px 0; color: #c8c8d0; }
 .compose-natural { background: #1b1b20; border-radius: 10px; padding: 14px 16px; }
 #composeResult [lang="ja"] { font-size: 1.15rem; color: #fff; white-space: pre-wrap; line-height: 1.85; }
@@ -3533,7 +3533,7 @@ body:has(#viewCompose:not(.hidden)) #historySidebar { display: none; }
 .compose-history { margin-top: 26px; border-top: 1px solid #303034; padding-top: 18px; }
 .compose-history h2 { margin-bottom: 4px; }
 .compose-row { border-bottom: 1px solid #29292e; }
-#viewCompose .compose-open {
+:is(#viewCompose, #viewCompare) .compose-open {
     flex: 1;
     min-width: 0;
     text-align: left;
@@ -3542,19 +3542,88 @@ body:has(#viewCompose:not(.hidden)) #historySidebar { display: none; }
 }
 .compose-open span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1rem; }
 .compose-open small { color: #aaaab4; }
-#viewCompose .compose-delete { font-size: 1.2rem; color: #aaaab4; padding: 6px 10px; }
-#viewCompose .compose-delete:hover { color: #ff8aab; }
-#viewCompose #composeMore { margin-top: 10px; }
+:is(#viewCompose, #viewCompare) .compose-delete { font-size: 1.2rem; color: #aaaab4; padding: 6px 10px; }
+:is(#viewCompose, #viewCompare) .compose-delete:hover { color: #ff8aab; }
+:is(#viewCompose, #viewCompare) :is(#composeMore, #compareMore) { margin-top: 10px; }
 
 @media (max-width: 540px) {
     .compose-tone { width: 100%; justify-content: space-between; }
     .compose-tone label { padding-inline: 6px; }
-    #viewCompose .compose-primary { width: 100%; }
+    :is(#viewCompose, #viewCompare) .compose-primary { width: 100%; }
     .compose-bar h2 { flex-basis: 100%; }
     .compose-bar { gap: 4px 16px; margin-bottom: 10px; }
 }
 @media (max-width: 410px) {
     .view-tab { font-size: 13px; flex: 1 1 auto; }
+}
+
+/* Compare */
+#compareForm legend { font-weight: 500; }
+#compareWords {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0 12px;
+}
+#compareWords div {
+    display: flex;
+    align-items: center;
+    background: #202023;
+    border: 1px solid #39393d;
+    border-radius: 9px;
+}
+#compareWords div:focus-within { border-color: #ed4267; }
+#viewCompare #compareWords input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: #fafafa;
+    font-size: 1.15rem;
+    padding: 11px 12px;
+}
+#compareWords input::placeholder { color: #909098; }
+#viewCompare #compareWords button { font-size: 1.2rem; padding: 6px 12px; }
+#viewCompare #compareAdd { color: #ff8aab; padding: 10px 0; }
+#viewCompare .compose-primary { margin-left: auto; width: auto; min-width: 110px; }
+#viewCompare #compareResult { outline: none; scroll-margin-top: 64px; }
+#compareResult .compose-bar h2 { font-size: 1.26rem; }
+#compareResult .compare-reused { color: #b5b5bf; font-size: .8rem; margin-bottom: 8px; }
+#compareResult dl { margin: 16px 0; }
+#compareResult dl div {
+    display: grid;
+    grid-template-columns: 24% minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid #303034;
+}
+#compareResult dt, #compareResult h3 { font-size: 1.12rem; color: #fff; }
+#compareResult small { color: #ff91a7; font-size: .86rem; font-weight: 400; }
+#compareResult dt small { display: block; }
+#compareResult dd, #compareResult .compare-translation { color: #acacb8; }
+#compareResult dd p, .compare-swap p { color: #d1d1da; margin-top: 3px; }
+#compareResult dd strong { color: #efeff2; font-weight: 550; }
+.compare-rule { background: #1b1b20; margin: 0 0 22px; padding: 12px 16px; border-radius: 9px; }
+.compare-rule strong { display: block; color: #ff91a7; margin-bottom: 3px; font-size: .82rem; }
+#compareResult article { padding: 14px 0; border-bottom: 1px solid #303034; }
+#compareResult article:last-child { border-bottom: none; padding-bottom: 0; }
+#compareResult article p[lang="ja"] { font-size: 1.04rem; }
+#compareResult summary { cursor: pointer; color: #e0dfe6; padding-top: 10px; }
+#compareResult summary::marker { color: #aaaab5; }
+.compare-swap { margin-top: 10px; padding-left: 14px; border-left: 2px solid #39393f; }
+.compare-swap span { font-size: .8rem; margin-left: 5px; }
+.fit-same { color: #8edcb2; }
+.fit-different { color: #ffbc74; }
+.fit-unnatural { color: #ff8b8b; }
+@media (max-width: 480px) {
+    #compareResult dl div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+    #compareResult dt small { display: inline; }
+    .view-tab { flex: 1 1 auto; }
+}
+@media (max-width: 360px) {
+    .view-tab { font-size: 12px; }
+    .view-tabs { margin-inline: -9px; }
 }
 
 /* Quiz direction */
